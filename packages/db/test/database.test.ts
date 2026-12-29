@@ -1,11 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDatabase, withSystem, withTenant, type Database } from "../src/client";
-import { assertDisposableDatabase, assertNotProduction, loadLocalEnv, requireEnv } from "../src/env";
-import { runMigrations } from "../src/migrate";
+import { withSystem, withTenant, type createDatabase, type Database } from "../src/client";
+import { assertDisposableDatabase, assertNotProduction } from "../src/env";
 import { hashPassword, verifyPassword } from "../src/password";
 import { appointments, services, staffMembers, staffSchedules, staffServices, tenants, users } from "../src/schema";
 import { seed } from "../src/seed-data";
+import { freshDatabase } from "./setup";
 
 let db: Database;
 let pool: ReturnType<typeof createDatabase>["pool"];
@@ -18,17 +18,7 @@ let serviceB: string;
 const code = (p: Promise<unknown>) => p.then(() => "no error", (e) => e.cause?.code ?? String(e));
 
 beforeAll(async () => {
-  loadLocalEnv();
-  const url = requireEnv("TEST_DATABASE_URL");
-  assertDisposableDatabase(url);
-  if (!new URL(url).pathname.endsWith("_test")) throw new Error("TEST_DATABASE_URL must end in _test: it is wiped.");
-  ({ db, pool } = createDatabase(url));
-  // Start from empty so the migrations themselves are tested every time.
-  await pool.query("DROP SCHEMA IF EXISTS drizzle CASCADE");
-  await pool.query("DROP SCHEMA public CASCADE");
-  await pool.query("CREATE SCHEMA public");
-  await runMigrations(db);
-
+  ({ db, pool } = await freshDatabase());
   ({ tenantId: shopA } = await seed(db, "test-password"));
   await withSystem(db, async (tx) => {
     const [owner] = await tx.insert(users).values({ email: "b@example.com", fullName: "Owner B", role: "owner" }).returning();

@@ -1,6 +1,6 @@
 import { withSystem } from "@rivbend/db";
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db";
+import { getDb } from "@/lib/server/db";
 
 export const dynamic = "force-dynamic";
 

@@ -1,0 +1,55 @@
+export class NotConfiguredError extends Error {}
+
+function need(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new NotConfiguredError(`${name} is not set.`);
+  return value;
+}
+
+/** Read when used, so pages that do not need a setting work without it. */
+export const config = {
+  get baseUrl() {
+    return (process.env.APP_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+  },
+  get sessionSecret() {
+    const secret = need("SESSION_SECRET");
+    if (secret.length < 32) throw new NotConfiguredError("SESSION_SECRET must be at least 32 characters.");
+    return secret;
+  },
+  get jobsSecret() {
+    return need("JOBS_SECRET");
+  },
+  get trialDays() {
+    const days = Number(process.env.RIVBEND_TRIAL_DAYS || 14);
+    if (!Number.isInteger(days) || days < 0) throw new NotConfiguredError("RIVBEND_TRIAL_DAYS must be a whole number.");
+    return days;
+  },
+  get tokenEncryptionKey() {
+    const key = Buffer.from(need("TOKEN_ENCRYPTION_KEY"), "base64");
+    if (key.length !== 32) throw new NotConfiguredError("TOKEN_ENCRYPTION_KEY must be 32 bytes, base64 encoded.");
+    return key;
+  },
+  square: {
+    get applicationId() {
+      return need("SQUARE_APPLICATION_ID");
+    },
+    get applicationSecret() {
+      return need("SQUARE_APPLICATION_SECRET");
+    },
+    get accessToken() {
+      return need("SQUARE_ACCESS_TOKEN");
+    },
+    get locationId() {
+      return need("SQUARE_LOCATION_ID");
+    },
+    get planVariationId() {
+      return need("SQUARE_SUBSCRIPTION_PLAN_VARIATION_ID");
+    },
+    get webhookSignatureKey() {
+      return need("SQUARE_WEBHOOK_SIGNATURE_KEY");
+    },
+    get configured() {
+      return Boolean(process.env.SQUARE_APPLICATION_ID && process.env.SQUARE_APPLICATION_SECRET && process.env.TOKEN_ENCRYPTION_KEY);
+    },
+  },
+};

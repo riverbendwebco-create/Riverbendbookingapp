@@ -1,8 +1,9 @@
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
 
-const N = 2 ** 17;
+// 32 MB per hash (an OWASP-listed setting), so a burst of sign-ins fits on a small server.
+const N = 2 ** 15;
 const R = 8;
-const P = 1;
+const P = 3;
 
 function derive(password: string, salt: Buffer, length: number, options: ScryptOptions): Promise<Buffer> {
   return new Promise((resolve, reject) =>

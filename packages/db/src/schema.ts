@@ -85,6 +85,9 @@ export const tenants = pgTable(
     squareMerchantId: text("square_merchant_id"),
     squareAccessTokenEncrypted: text("square_access_token_encrypted"),
     squareRefreshTokenEncrypted: text("square_refresh_token_encrypted"),
+    /** Where online payments go. Set when the business connects Square. */
+    squareLocationId: text("square_location_id"),
+    squareTokenExpiresAt: utc("square_token_expires_at"),
     requireDeposit: boolean("require_deposit").notNull().default(false),
     createdAt: createdAt(),
   },
@@ -238,11 +241,19 @@ export const appointments = pgTable(
     /** End time plus the service's buffer when booked. The staff member is busy until then. */
     blockedUntil: utc("blocked_until").notNull(),
     priceCents: integer("price_cents").notNull(),
+    /** What the customer agreed to pay online. Zero means pay at the shop. */
+    amountDueCents: integer("amount_due_cents").notNull().default(0),
+    /** What was paid online, whether a deposit or the full price. */
     depositPaidCents: integer("deposit_paid_cents").notNull().default(0),
+    refundedCents: integer("refunded_cents").notNull().default(0),
     squarePaymentId: text("square_payment_id").unique(),
     status: appointmentStatus("status").notNull().default("confirmed"),
     notes: text("notes"),
+    /** Set only while status is pending_payment. After this the slot can be taken. */
+    holdExpiresAt: utc("hold_expires_at"),
+    /** The 24-hour reminder. */
     reminderSentAt: utc("reminder_sent_at"),
+    reminder2hSentAt: utc("reminder_2h_sent_at"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -261,12 +272,12 @@ export const appointments = pgTable(
     index("appointments_customer_idx").on(t.customerUserId),
     index("appointments_reminder_idx")
       .on(t.startDatetime)
-      .where(sql`${t.status} = 'confirmed' AND ${t.reminderSentAt} IS NULL`),
+      .where(sql`${t.status} = 'confirmed' AND ${t.reminder2hSentAt} IS NULL`),
     check(
       "appointments_time_order",
       sql`${t.startDatetime} < ${t.endDatetime} AND ${t.endDatetime} <= ${t.blockedUntil}`,
     ),
-    check("appointments_money", sql`${t.priceCents} >= 0 AND ${t.depositPaidCents} >= 0`),
+    check("appointments_money", sql`${t.priceCents} >= 0 AND ${t.amountDueCents} >= 0 AND ${t.depositPaidCents} >= 0 AND ${t.refundedCents} BETWEEN 0 AND ${t.depositPaidCents}`),
   ],
 );
 

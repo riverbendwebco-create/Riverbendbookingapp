@@ -15,6 +15,20 @@
       "when": 1798511224699,
       "tag": "0001_tenant_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798513876654,
+      "tag": "0002_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798513877322,
+      "tag": "0003_payment_holds",
+      "breakpoints": true
     }
   ]
 }
