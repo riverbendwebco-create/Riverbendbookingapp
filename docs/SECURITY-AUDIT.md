@@ -35,4 +35,4 @@ Reviewed by Claude, who also wrote the code. Get an outside review before launch
 3. **Signing out does not cancel a stolen token.** It lasts 30 days unless the password changes.
 4. **Email addresses are not verified at sign-up.** Accounts are never matched by email, so this does not expose bookings.
 5. **Webhook records are kept forever.** Decide how long to keep them.
-7. **The privacy page is a draft.** It needs a lawyer.
+6. **The privacy page is a draft.** It needs a lawyer.

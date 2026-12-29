@@ -10,9 +10,8 @@ Everything below is written, and the Square parts pass against a stand-in, but n
 - [ ] Add a card after the trial: $25 now
 - [ ] A declined renewal turns online booking off, and paying the invoice turns it back on
 - [ ] Replace a card, then cancel: booking stays on until the paid period ends
-- [ ] Customer cancels in time: refunded. Owner cancels with and without a refund
 - [ ] Webhooks arrive with a valid signature
-- [ ] Delete an owner account: subscription ends and customers are refunded
+- [ ] Delete an owner account: subscription ends and upcoming bookings are canceled
 
 ## Everything else
 
