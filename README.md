@@ -41,7 +41,7 @@ On a real phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to the st
 
 1. In Render, choose **New > Blueprint** and pick this repository. It reads `render.yaml`, which has staging services only. It uses only free plans, so the total should be $0.
 2. Choose **Apply**. Render makes the secrets itself, sets up the database and adds the sample shop.
-3. Open the `rivbend-staging` web service. Its address is at the top, and the password for the sample logins is `SEED_PASSWORD` under **Environment**.
+3. Open the `rivbend-staging` web service. Its address is at the top, and the password for the sample logins is `SEED_PASSWORD` under **Environment**. A private link (`/api/auth/demo?key=...`) also opens the sample owner's portal with no password. It works on test servers only, and changing `KEY_SHA256` in that route cancels it.
 
 Free limits: the site sleeps after 15 minutes without visitors and takes a minute or more to wake. The database expires 30 days after it is created, and a workspace can have only one free database. Reminders don't run on their own.
 

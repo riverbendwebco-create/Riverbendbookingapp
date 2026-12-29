@@ -98,6 +98,17 @@ describe("every route", () => {
   });
 });
 
+describe("the sample owner link", () => {
+  const key = "test-only-key";
+  const open = (k: string) => call("GET", "auth/demo", { query: `?key=${k}` });
+  it("refuses a wrong or missing key", async () => {
+    for (const k of ["", key]) {
+      expect((await open(k)).status).toBe(404);
+      expect(world.cookies.size).toBe(0);
+    }
+  });
+});
+
 describe("signing in by phone", () => {
   const ask = (phone: string) => call("POST", "auth/phone", { body: { phone } });
   const enter = (phone: string, code: string) => call("POST", "auth/phone/verify", { body: { phone, code }, headers: { "x-rivbend-client": "mobile" } });
