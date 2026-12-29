@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { textOn } from "@rivbend/shared";
+import { PhoneScreen } from "@/components/app-shell";
 import { BookingFlow } from "@/components/booking-flow";
+import { PhoneGate } from "@/components/phone-gate";
 import { publicBusiness } from "@/lib/server/businesses";
 import { AppError } from "@/lib/server/errors";
 import { live } from "@/lib/server/live";
+import { currentUser } from "@/lib/server/session";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ embed?: string }> };
 
@@ -25,26 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BookPage({ params, searchParams }: Props) {
   const b = await load((await params).slug);
   const embed = (await searchParams).embed === "1";
-  const place = [b.address, b.city, b.state].filter(Boolean).join(", ");
-  return (
-    <>
-      {!embed && (
-        <header style={{ background: b.primaryColor, color: textOn(b.primaryColor) }}>
-          <div className="mx-auto flex max-w-2xl items-center gap-5 px-5 py-9">
-            {b.logoUrl && <img src={b.logoUrl} alt="" className="size-20 shrink-0 rounded-xl bg-white object-contain" />}
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">{b.businessName}</h1>
-              {place && <p className="mt-1">{place}</p>}
-              {b.phone && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} className="underline underline-offset-4">{b.phone}</a>}
-            </div>
-          </div>
-        </header>
-      )}
-      <main className="mx-auto max-w-2xl px-5 py-8">
-        {embed && <h1 className="mb-6 text-2xl font-bold">Book at {b.businessName}</h1>}
-        <BookingFlow business={b} />
-      </main>
-      <footer className="mx-auto max-w-2xl px-5 pb-8 text-sm text-muted">Booking by Rivbend</footer>
-    </>
-  );
+  const user = await currentUser();
+  // Browsers don't share sign-ins with pages shown inside other websites, so there we just ask for a number.
+  if (!user && !embed) return <PhoneScreen><PhoneGate title={`Book at ${b.businessName}`} /></PhoneScreen>;
+  return <BookingFlow business={b} embed={embed} customer={user && { name: user.fullName, email: user.email, phone: user.phoneLogin ?? user.phone }} />;
 }

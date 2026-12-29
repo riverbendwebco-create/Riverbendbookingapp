@@ -1,15 +1,16 @@
 import "../global.css";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { usePushTaps } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
+import { THEMES } from "@/lib/theme";
 
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
-        <StatusBar style="dark" />
         <Screens />
       </SessionProvider>
     </SafeAreaProvider>
@@ -20,16 +21,19 @@ export default function RootLayout() {
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
 function Screens() {
-  const { ready, me } = useSession();
+  const { ready, me, mode } = useSession();
   usePushTaps();
   if (!ready) return null;
+  const { colors, style } = THEMES[mode];
   return (
-    <Stack screenOptions={{ headerTintColor: "#12395b", headerTitleStyle: { color: "#13212c" }, headerShadowVisible: false, headerBackButtonDisplayMode: "minimal", contentStyle: { backgroundColor: "#fff" } }}>
+    <View style={[{ flex: 1, backgroundColor: colors.page }, style]}>
+    <StatusBar style={mode === "owner" ? "dark" : "light"} />
+    <Stack screenOptions={{ headerTintColor: colors.brand, headerStyle: { backgroundColor: colors.page }, headerTitleStyle: { color: colors.ink }, headerShadowVisible: false, headerBackButtonDisplayMode: "minimal", contentStyle: { backgroundColor: colors.page } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
-      <Stack.Screen name="book/[slug]" options={{ title: "Book" }} />
       <Stack.Protected guard={!me}>
-        <Stack.Screen name="sign-in" options={{ title: "Sign in", presentation: "modal" }} />
+        <Stack.Screen name="sign-in" options={{ title: "Owner login" }} />
       </Stack.Protected>
+      <Stack.Screen name="book/[slug]" options={{ headerShown: false, title: "Book" }} />
       <Stack.Protected guard={!!me}>
         <Stack.Screen name="delete-account" options={{ title: "Delete account" }} />
       </Stack.Protected>
@@ -40,5 +44,6 @@ function Screens() {
         <Stack.Screen name="owner/time-off" options={{ title: "Add time off" }} />
       </Stack.Protected>
     </Stack>
+    </View>
   );
 }

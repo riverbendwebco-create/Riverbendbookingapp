@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BUSINESS_CATEGORIES } from "./constants";
+import { toE164 } from "./format";
 
 export const slugSchema = z
   .string()
@@ -77,6 +78,14 @@ export const signupSchema = z.object({
 });
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(200) });
 
+const loginPhone = z.string().max(40).transform((v, ctx) => {
+  const phone = toE164(v);
+  if (!phone) ctx.addIssue({ code: "custom", message: "That doesn't look like a full phone number." });
+  return phone ?? "";
+});
+export const phoneCodeRequestSchema = z.object({ phone: loginPhone });
+export const phoneCodeSchema = z.object({ phone: loginPhone, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code") });
+
 export const businessInputSchema = z.object({
   businessName: z.string().trim().min(1, "Enter your business name").max(120),
   slug: slugSchema,
@@ -146,7 +155,8 @@ export const bookingInputSchema = z.object({
   staffId: z.uuid().nullable(),
   start: z.iso.datetime({ offset: true }).pipe(z.coerce.date()),
   customerName: z.string().trim().min(1, "Enter your name").max(120),
-  customerEmail: emailSchema,
+  /** Optional: customers are known by phone number. */
+  customerEmail: emailSchema.nullish().or(z.literal("").transform(() => null)).transform((v) => v ?? null),
   customerPhone: phoneSchema,
   notes: optionalText(1000),
   payment: z.enum(PAYMENT_CHOICES).default("none"),
@@ -156,6 +166,5 @@ export type BookingInput = z.infer<typeof bookingInputSchema>;
 /** A booking the owner adds by hand, such as a phone call or a walk-in. */
 export const ownerBookingSchema = bookingInputSchema.omit({ payment: true }).extend({
   staffId: z.uuid(),
-  customerEmail: emailSchema.nullish().or(z.literal("").transform(() => null)),
   customerPhone: phoneSchema.nullish().or(z.literal("").transform(() => null)),
 });

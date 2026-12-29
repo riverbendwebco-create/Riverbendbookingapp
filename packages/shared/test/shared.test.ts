@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayOfWeek, localToUtc, serviceInputSchema, slugSchema, utcToLocal } from "../src";
+import { addDays, dayOfWeek, formatPhone, localToUtc, serviceInputSchema, slugSchema, toE164, utcToLocal } from "../src";
 
 const TZ = "America/Chicago";
 
@@ -32,5 +32,16 @@ describe("input validation", () => {
     const base = { name: "Cut", priceCents: 3000, durationMins: 30 };
     expect(serviceInputSchema.safeParse({ ...base, depositCents: 3000 }).success).toBe(true);
     expect(serviceInputSchema.safeParse({ ...base, depositCents: 3001 }).success).toBe(false);
+  });
+});
+
+describe("phone numbers", () => {
+  it("reads numbers however people type them", () => {
+    for (const typed of ["563-555-0142", "(563) 555 0142", "1 563 555 0142", "+15635550142"]) expect(toE164(typed)).toBe("+15635550142");
+    expect(toE164("+44 7700 900123")).toBe("+447700900123");
+    for (const bad of ["", "555-0142", "0635550142", "563555014299", "+0123456789"]) expect(toE164(bad)).toBeNull();
+  });
+  it("formats as you type", () => {
+    expect(["5", "5635", "5635550142", "+15635550142"].map(formatPhone)).toEqual(["5", "(563) 5", "(563) 555-0142", "(563) 555-0142"]);
   });
 });

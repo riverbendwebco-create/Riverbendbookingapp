@@ -20,6 +20,7 @@ Everything below is written, and the Square parts pass against a stand-in, but n
 
 - [ ] Render: first deploy, migrations with Render's database user, and the 10-minute job
 - [ ] Docker: `npm run db:up` (the database steps were tested on PostgreSQL 16 without Docker)
+- [ ] Twilio: a sign-in code arrives on a real phone, and the iPhone keyboard offers it
 - [ ] Resend: confirmation, cancellation, reminder and password emails arrive, with the calendar file
 - [ ] iPhone and Android: the app was built and clicked through only in a phone-sized browser preview
 - [ ] Notifications on a real phone, for a customer and an owner

@@ -15,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const claims = await verify<{ tenantId: string; staffId: string }>("invite", token);
   if (!claims) return <AuthShell title="Join a team"><Notice kind="error">This invitation has expired. Ask the owner for a new one.</Notice></AuthShell>;
   const user = await currentUser();
-  if (!user) redirect(`/signup?next=${encodeURIComponent(`/join/${token}`)}`);
+  if (!user?.email) redirect(`/signup?next=${encodeURIComponent(`/join/${token}`)}`);
   const [tenant] = await withSystem(getDb(), (tx) => tx.select({ name: schema.tenants.businessName }).from(schema.tenants).where(eq(schema.tenants.id, claims.tenantId)));
   return (
     <AuthShell title={`Join ${tenant?.name ?? "the team"}`}>

@@ -79,10 +79,21 @@ export async function signInWithApple(
   return insertUser(db, { email: identity.email.toLowerCase(), appleSub: identity.sub, fullName: fullName?.trim() || "Rivbend customer" });
 }
 
+/** Running a business or joining a team needs an email account, because phone sign-in is only for customers. */
+export function workEmail(user: User): string {
+  if (!user.email) throw new AppError(403, "Create an account with an email and password for that.", "email_needed");
+  return user.email;
+}
+
+/** Phone customers give their name with their first booking. */
+export async function rememberName(db: Database, user: User, fullName: string): Promise<void> {
+  if (user.fullName !== fullName) await withSystem(db, (tx) => tx.update(users).set({ fullName }).where(eq(users.id, user.id)));
+}
+
 /** Says nothing about whether the account exists. */
 export async function requestPasswordReset(s: Services, email: string): Promise<void> {
   const user = await byEmail(s.db, email);
-  if (!user) return;
+  if (!user?.email) return;
   const token = await sign("reset", { sub: user.id, fp: fingerprint(user) }, "30m");
   await s.notify.email({
     to: user.email,

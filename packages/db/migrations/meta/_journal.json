@@ -29,6 +29,13 @@
       "when": 1798513877322,
       "tag": "0003_payment_holds",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798518417429,
+      "tag": "0004_phone_sign_in",
+      "breakpoints": true
     }
   ]
 }

@@ -22,9 +22,9 @@ export function WeekPicker({ from, value, min, closed = [], onChange, onMove }: 
           const off = closed.includes(d);
           const on = d === value && !off;
           return (
-            <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on, disabled: off }} accessibilityLabel={dayLabel(d, { weekday: "long", month: "long", day: "numeric" })} disabled={off} onPress={() => onChange(d)} className={`min-h-14 flex-1 items-center justify-center rounded-lg ${on ? "bg-river" : "active:bg-shallow"}`}>
-              <Text className={`text-sm ${on ? "text-white" : off ? "text-field" : "text-muted"}`}>{dayLabel(d, { weekday: "short" })}</Text>
-              <Text className={`text-lg font-bold ${on ? "text-white" : off ? "text-field" : "text-ink"}`}>{Number(d.slice(8))}</Text>
+            <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on, disabled: off }} accessibilityLabel={dayLabel(d, { weekday: "long", month: "long", day: "numeric" })} disabled={off} onPress={() => onChange(d)} className={`min-h-14 flex-1 items-center justify-center rounded-lg ${on ? "bg-brand" : "active:bg-shallow"}`}>
+              <Text className={`text-sm ${on ? "text-onbrand" : off ? "text-field" : "text-muted"}`}>{dayLabel(d, { weekday: "short" })}</Text>
+              <Text className={`text-lg font-bold ${on ? "text-onbrand" : off ? "text-field" : "text-ink"}`}>{Number(d.slice(8))}</Text>
             </Pressable>
           );
         })}
@@ -48,14 +48,14 @@ export function TimePicker({ label, value, onChange }: { label: string; value: s
   const times = all.includes(value) ? all : [...all, value].sort();
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${formatClock(value)}`} onPress={() => setOpen(true)} className="min-h-12 min-w-28 items-center justify-center rounded-lg border border-field bg-white px-3 active:bg-shallow">
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${formatClock(value)}`} onPress={() => setOpen(true)} className="min-h-12 min-w-28 items-center justify-center rounded-lg border border-field bg-page px-3 active:bg-shallow">
         <Text className="text-base text-ink">{formatClock(value)}</Text>
       </Pressable>
       {open && (
         <Modal visible transparent animationType="slide" onRequestClose={() => setOpen(false)}>
           <View className="flex-1 justify-end">
             <Pressable accessibilityLabel="Close" onPress={() => setOpen(false)} className="absolute inset-0 bg-black/50" />
-            <SafeAreaView edges={["bottom"]} className="h-96 rounded-t-2xl bg-white">
+            <SafeAreaView edges={["bottom"]} className="h-96 rounded-t-2xl bg-page">
               <View className="flex-row items-center justify-between border-b border-line px-5 py-1"><Text className="text-lg font-bold text-ink">{label}</Text><Link title="Close" onPress={() => setOpen(false)} /></View>
               <FlatList
                 data={times}

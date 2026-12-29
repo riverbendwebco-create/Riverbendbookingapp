@@ -1,5 +1,7 @@
 import { formatMoney, formatTime, formatWhen } from "@rivbend/shared";
 import type { Appointment, schema } from "@rivbend/db";
+import { config } from "./config";
+import { AppError } from "./errors";
 import { buildIcs } from "./ics";
 
 export interface BookingDetails {
@@ -16,6 +18,7 @@ export interface Notifier {
   canceled(d: BookingDetails, by: "customer" | "business", refundedCents: number, tokens: string[]): Promise<void>;
   reminder(d: BookingDetails, hours: 24 | 2, tokens: string[]): Promise<void>;
   email(message: Email): Promise<void>;
+  text(to: string, body: string): Promise<void>;
 }
 
 export interface Email {
@@ -85,11 +88,22 @@ async function sendPush(tokens: string[], push: Push): Promise<void> {
 }
 
 /**
- * Text messages are off: they cost money per message, and the $25/month plan
- * does not cover them. To add Twilio later, send from here when SMS_ENABLED is true.
+ * Only sign-in codes are texted, because every text costs money. Confirmations
+ * and reminders go by email and app notification.
  */
-async function sendSms(_to: string | null, _body: string): Promise<void> {
-  if (process.env.SMS_ENABLED === "true") console.warn("SMS_ENABLED is true, but text messages are not built yet.");
+async function sendText(to: string, body: string): Promise<void> {
+  const { accountSid, authToken, from } = config.texting;
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
+    method: "POST",
+    headers: { Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString("base64")}` },
+    signal: AbortSignal.timeout(15_000),
+    body: new URLSearchParams({ To: to, From: from, Body: body }),
+  });
+  if (res.ok) return;
+  // Twilio's message can repeat the phone number, so log only its code.
+  const problem = (await res.json().catch(() => null)) as { code?: number } | null;
+  console.error(`Twilio answered ${res.status}, code ${problem?.code}`);
+  throw new AppError(502, "We couldn't text that number. Check it and try again.", "text_failed");
 }
 
 /** One failed channel must not stop the others. */
@@ -100,7 +114,7 @@ async function all(...tasks: Promise<void>[]): Promise<void> {
 }
 
 export function createNotifier(
-  send: { email: typeof sendEmail; push: typeof sendPush } = { email: sendEmail, push: sendPush },
+  send: { email: typeof sendEmail; push: typeof sendPush; text: typeof sendText } = { email: sendEmail, push: sendPush, text: sendText },
 ): Notifier {
   const when = (d: BookingDetails) => formatWhen(d.appointment.startDatetime, d.tenant.timezone);
   const what = (d: BookingDetails) => `${d.service.name} with ${d.staff.displayName}`;
@@ -113,6 +127,7 @@ export function createNotifier(
 
   return {
     email: send.email,
+    text: send.text,
     async confirmed(d, team, customerTokens) {
       const { appointment: a, tenant: t } = d;
       const paid = a.depositPaidCents > 0;
@@ -144,7 +159,6 @@ export function createNotifier(
             ]
           : []),
         send.push(customerTokens, { title: "You're booked", body: `${what(d)}, ${when(d)}`, data: data(d) }),
-        sendSms(a.customerPhone, `Booked: ${what(d)}, ${when(d)}`),
       );
     },
     async canceled(d, by, refundedCents, tokens) {

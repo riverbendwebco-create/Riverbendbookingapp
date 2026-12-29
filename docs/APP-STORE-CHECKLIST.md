@@ -31,8 +31,8 @@ How the [review guidelines](https://developer.apple.com/app-store/review/guideli
 | --- | --- |
 | 3.1.3(e) real-world services use outside payment | Square's payment page |
 | 3.1.3(f) no selling the web product in the app | No price, plan, trial or billing text in the app |
-| 4.8 login options | Email, plus Sign in with Apple |
-| 5.1.1(v) account deletion, no forced sign-in | Delete in the app. Guests can book |
+| 4.8 login options | Customers use a texted code. Owners use email or Sign in with Apple |
+| 5.1.1(v) account deletion, no forced sign-in | Delete in the app. **Risk:** the app asks for a phone number before showing anything, and Apple can reject that. If it does, let people look around first and ask when they book |
 
 **Risk to know about:** when an owner's subscription lapses, the app says only "Online booking is off right now." Do not add a link to billing there.
 

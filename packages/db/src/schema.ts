@@ -46,8 +46,11 @@ export const users = pgTable(
   "users",
   {
     id: id(),
-    email: text("email").notNull(),
+    /** Null for customers, who sign in with a texted code. Owners and staff always have one. */
+    email: text("email"),
     phone: text("phone"),
+    /** A number like +15635550142 this person proved is theirs. Only customers sign in this way. */
+    phoneLogin: text("phone_login").unique(),
     passwordHash: text("password_hash"),
     appleSub: text("apple_sub").unique(),
     fullName: text("full_name").notNull(),
@@ -57,6 +60,14 @@ export const users = pgTable(
   },
   (t) => [uniqueIndex("users_email_lower_key").on(sql`lower(${t.email})`)],
 );
+
+/** The latest sign-in code texted to each number. Only a keyed hash of the code is kept. */
+export const phoneCodes = pgTable("phone_codes", {
+  phone: text("phone").primaryKey(),
+  codeHash: text("code_hash").notNull(),
+  tries: integer("tries").notNull().default(0),
+  expiresAt: utc("expires_at").notNull(),
+});
 
 export const tenants = pgTable(
   "tenants",

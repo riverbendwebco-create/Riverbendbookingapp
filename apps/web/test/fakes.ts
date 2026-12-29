@@ -63,6 +63,7 @@ export function fakeSquare() {
 export function fakeServices(db: Database, now: Date) {
   const square = fakeSquare();
   const emails: Email[] = [];
+  const texts: { to: string; body: string }[] = [];
   const pushes: { tokens: string[]; title: string }[] = [];
   const clock = { now };
   square.state.now = () => clock.now;
@@ -73,8 +74,9 @@ export function fakeServices(db: Database, now: Date) {
     now: () => clock.now,
     notify: createNotifier({
       email: async (e) => void emails.push(e),
+      text: async (to, body) => void texts.push({ to, body }),
       push: async (tokens, p) => void (tokens.length && pushes.push({ tokens, title: p.title })),
     }),
   };
-  return { services, square: square.state, emails, pushes, clock };
+  return { services, square: square.state, emails, texts, pushes, clock };
 }

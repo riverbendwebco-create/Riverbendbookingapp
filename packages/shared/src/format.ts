@@ -49,6 +49,23 @@ export function parseMoney(text: string): number | null {
   return match ? Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0")) : null;
 }
 
+/** What someone typed to +15635550142, or null if it can't be a phone number. No country code means US or Canada. */
+export function toE164(text: string): string | null {
+  const digits = text.replace(/\D/g, "");
+  if (text.trim().startsWith("+") && !digits.startsWith("1")) return /^[2-9]\d{7,14}$/.test(digits) ? `+${digits}` : null;
+  const local = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  return /^[2-9]\d{2}[2-9]\d{6}$/.test(local) ? `+1${local}` : null;
+}
+
+/** (563) 555-0142, building up as the person types. Numbers from other countries are left as typed. */
+export function formatPhone(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.startsWith("+") && !trimmed.startsWith("+1")) return trimmed;
+  const d = trimmed.replace(/^\+1/, "").replace(/\D/g, "").replace(/^1/, "").slice(0, 10);
+  if (d.length < 4) return trimmed === "+" ? "+" : d;
+  return d.length < 7 ? `(${d.slice(0, 3)}) ${d.slice(3)}` : `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
 /** Black or white, whichever reads better on the given #rrggbb color. */
 export function textOn(hex: string): "#ffffff" | "#111111" {
   const [r, g, b] = [1, 3, 5].map((i) => {

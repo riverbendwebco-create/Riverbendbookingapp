@@ -1,6 +1,7 @@
 import { schema, withSystem } from "@rivbend/db";
 import { trialEndsAt, utcToLocal, type SubscriptionStatus } from "@rivbend/shared";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { workEmail } from "./accounts";
 import { AppError } from "./errors";
 import type { Services } from "./services";
 import type { InvoiceSnapshot, SubscriptionSnapshot } from "./square";
@@ -86,7 +87,7 @@ async function ensureCustomer(s: Services, tenantId: string): Promise<string> {
   const [owner] = await withSystem(s.db, (tx) => tx.select().from(users).where(eq(users.id, tenant.ownerUserId)));
   const id = await s.square.createCustomer({
     tenantId,
-    email: owner!.email,
+    email: workEmail(owner!),
     name: owner!.fullName,
     businessName: tenant.businessName,
   });

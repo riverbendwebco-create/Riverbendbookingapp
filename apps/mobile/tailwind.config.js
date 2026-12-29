@@ -4,16 +4,20 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
-      // The same colors as the website. See apps/web/app/globals.css.
+      // The same colors as the website. The ones set by a variable change between the customer and owner sides: see lib/theme.ts.
       colors: {
-        river: { DEFAULT: "#12395b", deep: "#0b2840" },
+        page: "var(--page)",
+        raised: "var(--raised)",
+        off: "var(--off)",
+        brand: "var(--brand)",
+        onbrand: "var(--onbrand)",
         current: "#2f76ad",
-        shallow: "#e4eff7",
+        shallow: "var(--shallow)",
         sand: "#f4c145",
-        ink: "#13212c",
-        muted: "#536471",
-        line: "#cfdae2",
-        field: "#8497a5",
+        ink: "var(--ink)",
+        muted: "var(--muted)",
+        line: "var(--line)",
+        field: "var(--field)",
         danger: "#b3261e",
         ok: "#17694a",
       },

@@ -33,6 +33,24 @@ export const config = {
     if (key.length !== 32) throw new NotConfiguredError("TOKEN_ENCRYPTION_KEY must be 32 bytes, base64 encoded.");
     return key;
   },
+  /** Never true for a live server, or when APP_ENV is missing. */
+  get isTestServer() {
+    return ["development", "staging", "test"].includes(process.env.APP_ENV ?? "");
+  },
+  texting: {
+    get on() {
+      return process.env.SMS_ENABLED === "true";
+    },
+    get accountSid() {
+      return need("TWILIO_ACCOUNT_SID");
+    },
+    get authToken() {
+      return need("TWILIO_AUTH_TOKEN");
+    },
+    get from() {
+      return need("TWILIO_FROM_NUMBER");
+    },
+  },
   square: {
     get applicationId() {
       return need("SQUARE_APPLICATION_ID");

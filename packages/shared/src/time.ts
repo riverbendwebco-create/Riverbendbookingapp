@@ -1,8 +1,12 @@
 /** Calendar date with no time or zone, as YYYY-MM-DD. */
 export type LocalDate = string;
 
-function wallClock(instant: Date, timeZone: string): Record<string, string> {
-  const parts = new Intl.DateTimeFormat("en-US", {
+/** Kept, because making one is slow and a month of times needs thousands of lookups. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+function clockFor(timeZone: string): Intl.DateTimeFormat {
+  const known = clocks.get(timeZone);
+  if (known) return known;
+  const clock = new Intl.DateTimeFormat("en-US", {
     timeZone,
     hourCycle: "h23",
     year: "numeric",
@@ -11,7 +15,13 @@ function wallClock(instant: Date, timeZone: string): Record<string, string> {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-  }).formatToParts(instant);
+  });
+  clocks.set(timeZone, clock);
+  return clock;
+}
+
+function wallClock(instant: Date, timeZone: string): Record<string, string> {
+  const parts = clockFor(timeZone).formatToParts(instant);
   return Object.fromEntries(parts.map((p) => [p.type, p.value]));
 }
 

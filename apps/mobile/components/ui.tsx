@@ -1,21 +1,23 @@
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useColors } from "@/lib/theme";
 
 const KINDS = {
-  primary: ["bg-river", "text-white"],
-  accent: ["bg-sand", "text-ink"],
-  secondary: ["bg-white border border-field", "text-ink"],
+  primary: ["bg-brand", "text-onbrand"],
+  accent: ["bg-sand", "text-[#13212c]"],
+  secondary: ["bg-page border border-field", "text-ink"],
   danger: ["bg-danger", "text-white"],
 } as const;
 
 export function Button({ title, onPress, kind = "primary", busy = false, disabled = false }: { title: string; onPress: () => void; kind?: keyof typeof KINDS; busy?: boolean; disabled?: boolean }) {
   const [box, label] = KINDS[kind];
+  const colors = useColors();
   const off = busy || disabled;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onPress} className={`min-h-12 flex-row items-center justify-center gap-2 rounded-lg px-5 active:opacity-80 ${box} ${off ? "opacity-50" : ""}`}>
-      {busy && <ActivityIndicator size="small" color={kind === "primary" || kind === "danger" ? "#fff" : "#13212c"} />}
-      <Text className={`text-center text-base font-semibold ${label}`}>{title}</Text>
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onPress} className={`min-h-14 flex-row items-center justify-center gap-2 rounded-2xl px-5 active:opacity-80 ${box} ${off ? "opacity-50" : ""}`}>
+      {busy && <ActivityIndicator size="small" color={kind === "primary" ? colors.onbrand : kind === "danger" ? "#fff" : kind === "accent" ? "#13212c" : colors.ink} />}
+      <Text className={`text-center text-lg font-bold ${label}`}>{title}</Text>
     </Pressable>
   );
 }
@@ -23,23 +25,24 @@ export function Button({ title, onPress, kind = "primary", busy = false, disable
 export function Link({ title, onPress }: { title: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6} className="min-h-11 justify-center active:opacity-60">
-      <Text className="text-base font-semibold text-river underline">{title}</Text>
+      <Text className="text-base font-semibold text-brand underline">{title}</Text>
     </Pressable>
   );
 }
 
 export function Field({ label, hint, ...input }: { label: string; hint?: string } & TextInputProps) {
   const [focused, setFocused] = useState(false);
+  const colors = useColors();
   return (
     <View className="gap-1">
       <Text className="text-base font-semibold text-ink">{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#536471"
+        placeholderTextColor={colors.off}
         {...input}
         onFocus={(e) => { setFocused(true); input.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
-        className={`rounded-lg border bg-white px-3 text-base text-ink ${input.multiline ? "min-h-24 py-3" : "h-12"} ${focused ? "border-current" : "border-field"}`}
+        className={`rounded-2xl border bg-page px-4 text-lg text-ink ${input.multiline ? "min-h-24 py-3" : "h-14"} ${focused ? "border-brand" : "border-field"}`}
         style={input.multiline ? { textAlignVertical: "top" } : undefined}
       />
       {hint && <Text className="text-sm text-muted">{hint}</Text>}
@@ -75,12 +78,12 @@ export const Muted = ({ children }: { children: ReactNode }) => <Text className=
 /** A scrolling page. `top` is for tabs, which have no header bar above them. */
 export function Screen({ children, top = false, refreshing, onRefresh, footer }: { children: ReactNode; top?: boolean; refreshing?: boolean; onRefresh?: () => void; footer?: ReactNode }) {
   return (
-    <SafeAreaView edges={top ? ["top", "left", "right"] : ["bottom", "left", "right"]} className="flex-1 bg-white">
+    <SafeAreaView edges={top ? ["top", "left", "right"] : ["bottom", "left", "right"]} className="flex-1 bg-page">
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={top ? 0 : 90} className="flex-1">
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>
           <View className="w-full max-w-2xl gap-5 self-center px-5 pb-10 pt-4">{children}</View>
         </ScrollView>
-        {footer && <View className="border-t border-line bg-white px-5 py-3"><View className="w-full max-w-2xl self-center">{footer}</View></View>}
+        {footer && <View className="border-t border-line bg-page px-5 py-3"><View className="w-full max-w-2xl self-center">{footer}</View></View>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -88,7 +91,8 @@ export function Screen({ children, top = false, refreshing, onRefresh, footer }:
 
 /** While the first load runs, or if it failed. */
 export function Waiting({ error, retry }: { error: string | null; retry: () => void }) {
-  if (!error) return <View className="py-16"><ActivityIndicator size="large" color="#12395b" accessibilityLabel="Loading" /></View>;
+  const colors = useColors();
+  if (!error) return <View className="py-16"><ActivityIndicator size="large" color={colors.brand} accessibilityLabel="Loading" /></View>;
   return <View className="gap-4 py-6"><Notice kind="error">{error}</Notice><Button kind="secondary" title="Try again" onPress={retry} /></View>;
 }
 
@@ -99,7 +103,7 @@ export function List({ children }: { children: ReactNode }) {
 export function Choice({ title, detail, right, selected, onPress }: { title: string; detail?: string | null; right?: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={[title, right, detail].filter(Boolean).join(", ")} onPress={onPress} className={`min-h-14 flex-row items-center gap-4 border-b border-line px-2 py-3 active:bg-shallow ${selected ? "bg-shallow" : ""}`}>
-      <View className={`h-6 w-6 items-center justify-center rounded-full border-2 ${selected ? "border-river" : "border-field"}`}>{selected && <View className="h-3 w-3 rounded-full bg-river" />}</View>
+      <View className={`h-6 w-6 items-center justify-center rounded-full border-2 ${selected ? "border-brand" : "border-field"}`}>{selected && <View className="h-3 w-3 rounded-full bg-brand" />}</View>
       <View className="flex-1">
         <View className="flex-row justify-between gap-4"><Text className="flex-1 text-base font-semibold text-ink">{title}</Text>{right && <Text className="text-base font-semibold text-ink">{right}</Text>}</View>
         {detail && <Text className="text-base text-muted">{detail}</Text>}
@@ -122,8 +126,8 @@ export function Chips<T extends string>({ label, value, options, onChange }: { l
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
       {options.map((o) => (
-        <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: o.value === value }} onPress={() => onChange(o.value)} className={`min-h-11 justify-center rounded-full border px-4 ${o.value === value ? "border-river bg-river" : "border-field bg-white"}`}>
-          <Text className={`text-base font-semibold ${o.value === value ? "text-white" : "text-ink"}`}>{o.label}</Text>
+        <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: o.value === value }} onPress={() => onChange(o.value)} className={`min-h-11 justify-center rounded-full border px-4 ${o.value === value ? "border-brand bg-brand" : "border-field bg-page"}`}>
+          <Text className={`text-base font-semibold ${o.value === value ? "text-onbrand" : "text-ink"}`}>{o.label}</Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -135,7 +139,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
         <Pressable accessibilityLabel="Close" onPress={onClose} className="absolute inset-0 bg-black/50" />
-        <SafeAreaView edges={["bottom"]} className="max-h-[85%] rounded-t-2xl bg-white">
+        <SafeAreaView edges={["bottom"]} className="max-h-[85%] rounded-t-2xl bg-page">
           <View className="flex-row items-center justify-between px-5 pt-4">
             <Text accessibilityRole="header" className="flex-1 text-xl font-bold text-ink">{title}</Text>
             <Link title="Close" onPress={onClose} />

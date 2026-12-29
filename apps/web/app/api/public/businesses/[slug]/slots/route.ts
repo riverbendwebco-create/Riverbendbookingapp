@@ -15,8 +15,16 @@ export const GET = api<{ slug: string }, "public", never, typeof query>({ access
   const { timeZone, days } = await getAvailability(
     s.db,
     tenantId,
-    { serviceId: query.serviceId, staffId: query.staffId ?? null, from: query.from, days: query.days },
+    { serviceId: query.serviceId, staffId: query.staffId ?? null, from: query.from, days: query.days, includeTaken: true },
     { trialDays: s.trialDays, now: s.now() },
   );
-  return { timeZone, days: days.map((d) => ({ date: d.date, slots: d.slots.map((x) => ({ start: x.start, time: x.time })) })) };
+  return {
+    timeZone,
+    days: days.map((d) => {
+      // Half hours keep the calendar easy to read. Quarter hours show only when they are all that's left.
+      const halves = d.slots.filter((x) => /:[03]0$/.test(x.time));
+      const shown = halves.some((x) => x.staffIds.length > 0) || !d.slots.some((x) => x.staffIds.length > 0) ? halves : d.slots;
+      return { date: d.date, slots: shown.map((x) => ({ start: x.start, time: x.time, open: x.staffIds.length > 0 })) };
+    }),
+  };
 });

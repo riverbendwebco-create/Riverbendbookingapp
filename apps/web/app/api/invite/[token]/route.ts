@@ -1,11 +1,13 @@
 import { pgErrorCode, schema, withSystem } from "@rivbend/db";
 import { and, eq, isNull } from "drizzle-orm";
+import { workEmail } from "@/lib/server/accounts";
 import { api } from "@/lib/server/api";
 import { AppError } from "@/lib/server/errors";
 import { verify } from "@/lib/server/signed";
 
 /** A team member accepts the owner's invitation and gets their own login. */
 export const POST = api<{ token: string }, "user">({ access: "user", limit: 20 }, async ({ s, params, user }) => {
+  workEmail(user);
   const claims = await verify<{ tenantId: string; staffId: string }>("invite", params.token);
   if (!claims) throw new AppError(410, "This invitation has expired. Ask the owner for a new one.");
   await withSystem(s.db, async (tx) => {

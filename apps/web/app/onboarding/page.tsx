@@ -7,7 +7,7 @@ import { Wizard } from "./wizard";
 export const metadata: Metadata = { title: "Set up your business" };
 export default async function Page() {
   const user = await currentUser();
-  if (!user) redirect("/signup");
+  if (!user?.email) redirect("/signup");
   if (await currentMembership()) redirect("/dashboard");
   return (
     <>

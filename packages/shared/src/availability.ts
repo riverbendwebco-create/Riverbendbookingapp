@@ -31,6 +31,8 @@ export interface SlotQuery {
   now: Date;
   leadTimeMins: number;
   staff: StaffAvailability[];
+  /** Also list times nobody is free, with no staffIds, so a calendar can gray them out. */
+  includeTaken?: boolean;
 }
 
 export interface Slot {
@@ -69,7 +71,7 @@ function workingHours(shifts: Shift[], day: number): { from: number; to: number 
  * The service itself must fit inside a shift and avoid time off. Its buffer
  * must avoid other bookings but may run past closing time.
  */
-export function getSlots({ timeZone, date, now, leadTimeMins, staff }: SlotQuery): Slot[] {
+export function getSlots({ timeZone, date, now, leadTimeMins, staff, includeTaken = false }: SlotQuery): Slot[] {
   const day = dayOfWeek(date);
   const earliest = now.getTime() + leadTimeMins * 60_000;
   const people = staff.map((s) => ({ ...s, hours: workingHours(s.shifts, day) }));
@@ -84,15 +86,15 @@ export function getSlots({ timeZone, date, now, leadTimeMins, staff }: SlotQuery
     const time = toHhmm(mins);
     const start = localToUtc(date, time, timeZone);
     // Null when the clocks skip this time.
-    if (!start || start.getTime() < earliest) continue;
+    if (!start || start.getTime() < (includeTaken ? now.getTime() : earliest)) continue;
 
     const from = start.getTime();
-    const free = candidates.filter((p) => {
+    const free = from < earliest ? [] : candidates.filter((p) => {
       const end = from + p.durationMins * 60_000;
       const blockedUntil = end + p.bufferAfterMins * 60_000;
       return !p.timeOff.some((t) => overlaps(from, end, t)) && !p.busy.some((b) => overlaps(from, blockedUntil, b));
     });
-    if (free.length > 0) slots.push({ start, time, staffIds: free.map((p) => p.id) });
+    if (free.length > 0 || includeTaken) slots.push({ start, time, staffIds: free.map((p) => p.id) });
   }
   return slots;
 }

@@ -1,6 +1,8 @@
 import { assertCustomerCanCancel } from "@rivbend/db";
 import { formatMoney, formatWhen } from "@rivbend/shared";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Chevron } from "@/components/app-ui";
 import { LinkButton, Notice } from "@/components/ui";
 import { bookingDetails, type BookingClaims } from "@/lib/server/bookings";
 import { live } from "@/lib/server/live";
@@ -15,7 +17,7 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   const claims = await verify<BookingClaims>("manage", token);
   const s = live();
   const row = claims && (await loadAppointment(s, claims.tenantId, claims.appointmentId).catch(() => null));
-  if (!row) return <main className="mx-auto max-w-lg px-5 py-10"><Notice kind="error">We couldn&apos;t find that booking. The link may have expired.</Notice></main>;
+  if (!row) return <div className="app min-h-dvh"><main className="mx-auto max-w-lg px-5 py-10"><Notice kind="error">We couldn&apos;t find that booking. The link may have expired.</Notice></main></div>;
   const { tenant, service, staff } = await bookingDetails(s, row);
   let blocked: string | null = null;
   try {
@@ -34,13 +36,16 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
     ...(row.refundedCents > 0 ? ([["Refunded", formatMoney(row.refundedCents)]] as [string, string][]) : []),
   ];
   return (
-    <main className="mx-auto max-w-lg px-5 py-10">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-      <dl className="my-6 divide-y divide-line border-y border-line">
-        {facts.map(([k, v]) => <div key={k} className="grid grid-cols-[7rem_1fr] gap-3 py-3"><dt className="text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+    <div className="app min-h-dvh">
+    <main className="mx-auto max-w-lg px-5 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
+      <Link href="/" aria-label="Home" className="mb-6 grid size-12 place-items-center rounded-full bg-(--surface)"><Chevron back /></Link>
+      <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
+      <dl className="my-6 divide-y divide-(--edge) rounded-3xl bg-(--surface) px-5">
+        {facts.map(([k, v]) => <div key={k} className="grid grid-cols-[7rem_1fr] gap-3 py-4"><dt className="text-(--soft)">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
       </dl>
-      {row.status === "confirmed" && (blocked ? <p className="text-muted">{blocked}{tenant.phone && ` ${tenant.phone}`}</p> : <CancelBooking token={token} refund={refund > 0 ? formatMoney(refund) : null} />)}
+      {row.status === "confirmed" && (blocked ? <p className="text-(--soft)">{blocked}{tenant.phone && ` ${tenant.phone}`}</p> : <CancelBooking token={token} refund={refund > 0 ? formatMoney(refund) : null} />)}
       {row.status !== "confirmed" && <LinkButton href={`/book/${tenant.slug}`}>Book again</LinkButton>}
     </main>
+    </div>
   );
 }

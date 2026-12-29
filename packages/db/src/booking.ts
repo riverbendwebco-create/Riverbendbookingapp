@@ -100,7 +100,7 @@ async function getProviders(tx: Tx, serviceId: string, staffId: string | null) {
 }
 type Provider = Awaited<ReturnType<typeof getProviders>>[number];
 
-async function slotsFor(tx: Tx, tenant: Tenant, providers: Provider[], dates: LocalDate[], now: Date): Promise<Map<LocalDate, Slot[]>> {
+async function slotsFor(tx: Tx, tenant: Tenant, providers: Provider[], dates: LocalDate[], now: Date, includeTaken = false): Promise<Map<LocalDate, Slot[]>> {
   if (providers.length === 0 || dates.length === 0) return new Map(dates.map((d) => [d, []]));
   const ids = providers.map((p) => p.id);
   // A day either side covers every time zone and bookings that run past midnight.
@@ -144,7 +144,7 @@ async function slotsFor(tx: Tx, tenant: Tenant, providers: Provider[], dates: Lo
   return new Map(
     dates.map((date) => [
       date,
-      getSlots({ timeZone: tenant.timezone, date, now, leadTimeMins: tenant.bookingLeadTimeMins, staff }),
+      getSlots({ timeZone: tenant.timezone, date, now, leadTimeMins: tenant.bookingLeadTimeMins, staff, includeTaken }),
     ]),
   );
 }
@@ -154,6 +154,8 @@ export interface AvailabilityQuery {
   staffId: string | null;
   from: LocalDate;
   days: number;
+  /** Also list taken times, with no staffIds. */
+  includeTaken?: boolean;
 }
 
 /** Open times per day. Empty lists while the business's online booking is paused. */
@@ -169,7 +171,7 @@ export function getAvailability(
     const last = addDays(utcToLocal(now, tenant.timezone).date, BOOKING_HORIZON_DAYS);
     const dates = Array.from({ length: Math.min(query.days, 31) }, (_, i) => addDays(query.from, i));
     const open = isBookingOpen(tenant, options.trialDays, now) ? dates.filter((d) => d <= last) : [];
-    const slots = await slotsFor(tx, tenant, await getProviders(tx, query.serviceId, query.staffId), open, now);
+    const slots = await slotsFor(tx, tenant, await getProviders(tx, query.serviceId, query.staffId), open, now, query.includeTaken);
     return { timeZone: tenant.timezone, days: dates.map((date) => ({ date, slots: slots.get(date) ?? [] })) };
   });
 }

@@ -53,6 +53,10 @@ Free limits: the site sleeps after 15 minutes without visitors and takes a minut
 
 What to test afterwards is in [docs/SANDBOX-TESTS.md](docs/SANDBOX-TESTS.md). See also the [security audit](docs/SECURITY-AUDIT.md) and [app store checklist](docs/APP-STORE-CHECKLIST.md).
 
+## Turn on texted sign-in codes
+
+Customers sign in with a phone number and a 6-digit code. While `SMS_ENABLED` is `false`, a test server shows the code on screen and sends nothing. To send real texts, set `SMS_ENABLED=true`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM_NUMBER`. Twilio charges per text and needs US senders to register first. Only sign-in codes are texted.
+
 ## Rules for code that touches the database
 
 - Use `withTenant(db, tenantId, ...)` for anything done for one business. PostgreSQL then hides every other business's rows, even if a query forgets its filter.

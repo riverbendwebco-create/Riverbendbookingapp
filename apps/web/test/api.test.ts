@@ -10,6 +10,7 @@ import { createSession, signUp } from "@/lib/server/accounts";
 import { config } from "@/lib/server/config";
 import { createBusiness } from "@/lib/server/businesses";
 import type { Services } from "@/lib/server/services";
+import { sign } from "@/lib/server/signed";
 import { fakeServices } from "./fakes";
 
 // The real routes run here; only Next's request plumbing and Square are stand-ins.
@@ -51,7 +52,7 @@ beforeAll(async () => {
   ({ tenantId: shop } = await seed(db, "test-password", NOW));
   const people = await withSystem(db, (tx) => tx.select().from(schema.users));
   for (const [name, start] of [["owner", "marcus"], ["staff", "elena"], ["customer", "jordan"], ["admin", "admin"]] as const) {
-    tokens[name] = await createSession(people.find((u) => u.email.startsWith(start))!);
+    tokens[name] = await createSession(people.find((u) => u.email?.startsWith(start))!);
   }
   const rival = await signUp(db, { fullName: "Rival Owner", email: "rival@example.com", password: "rival-password" });
   tokens.rival = await createSession(rival);
@@ -94,6 +95,68 @@ describe("every route", () => {
     for (const [method, path] of [["POST", "owner/services"], ["PUT", "owner/services/[id]"], ["PATCH", "owner/business"], ["POST", "owner/staff"], ["PATCH", "owner/staff/[id]"], ["POST", "owner/staff/[id]/invite"], ["POST", "owner/time-off"], ["DELETE", "owner/time-off/[id]"], ["GET", "billing"], ["POST", "billing"], ["PUT", "billing"], ["DELETE", "billing"], ["POST", "square/disconnect"], ["GET", "square/oauth/start"]] as const) {
       for (const as of ["staff", "customer", "admin"]) expect([path, as, (await call(method, path, { as, params: mine, ...(method !== "GET" && { body: {} }) })).status]).toEqual([path, as, 403]);
     }
+  });
+});
+
+describe("signing in by phone", () => {
+  const ask = (phone: string) => call("POST", "auth/phone", { body: { phone } });
+  const enter = (phone: string, code: string) => call("POST", "auth/phone/verify", { body: { phone, code }, headers: { "x-rivbend-client": "mobile" } });
+  const other = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+
+  it("lets a customer in, however they type the number, and books under it", async () => {
+    const { testCode } = (await ask("563-555-0199")).body;
+    const first = await enter("(563) 555-0199", testCode);
+    expect(first).toMatchObject({ status: 200, body: { email: null, membership: null, token: expect.any(String) } });
+    expect((await enter("5635550199", testCode)).status).toBe(401); // Works once.
+    tokens.phone = first.body.token;
+    const slots = await call("GET", "public/businesses/[slug]/slots", { params: { slug: "main-street-barber" }, query: `?serviceId=${ids.service}&from=2027-01-20&days=3` });
+    const all = slots.body.days.flatMap((d: { slots: { start: string; open: boolean }[] }) => d.slots);
+    const start = all.find((x: { open: boolean }) => x.open).start;
+    const made = await call("POST", "public/businesses/[slug]/bookings", { as: "phone", params: { slug: "main-street-barber" }, body: { bookingId: randomUUID(), serviceId: ids.service, staffId: null, start, customerName: "Casey", customerPhone: "555-000-0000", payment: "none" } });
+    expect(made).toMatchObject({ status: 200, body: { status: "confirmed", emailed: false } });
+    const [row] = await withSystem(db, (tx) => tx.select().from(schema.appointments).where(eq(schema.appointments.customerName, "Casey")));
+    expect(row).toMatchObject({ customerPhone: "(563) 555-0199", customerEmail: null });
+    expect((await call("GET", "users/me", { as: "phone" })).body.fullName).toBe("Casey");
+    // The same number comes back to the same account.
+    const again = await enter("+1 563 555 0199", (await ask("+1 563 555 0199")).body.testCode);
+    expect((await call("GET", "users/me", { headers: { authorization: `Bearer ${again.body.token}` } })).body.fullName).toBe("Casey");
+  });
+  it("shows taken times as not open, and only opens times that can be booked", async () => {
+    const [busy] = await withSystem(db, (tx) => tx.select().from(schema.appointments).where(eq(schema.appointments.id, ids.marcusBooking!)));
+    const date = busy!.startDatetime.toISOString().slice(0, 10);
+    const { body } = await call("GET", "public/businesses/[slug]/slots", { params: { slug: "main-street-barber" }, query: `?serviceId=${ids.service}&staffId=${ids.marcus}&from=${date}&days=1` });
+    expect(body.days[0].slots.find((x: { start: string }) => x.start === busy!.startDatetime.toISOString())).toMatchObject({ open: false });
+    expect(body.days[0].slots.some((x: { open: boolean }) => x.open)).toBe(true);
+  });
+  it("stops after five wrong codes, even if the sixth is right", async () => {
+    const { testCode } = (await ask("5635550188")).body;
+    for (let i = 0; i < 5; i++) expect((await enter("5635550188", other(testCode))).status).toBe(401);
+    expect((await enter("5635550188", testCode)).status).toBe(401);
+  });
+  it("expires codes, limits texts to one number, and refuses bad numbers", async () => {
+    const { testCode } = (await ask("5635550177")).body;
+    f.clock.now = new Date(NOW.getTime() + 11 * 60_000);
+    expect((await enter("5635550177", testCode)).status).toBe(401);
+    const codes: number[] = [];
+    for (let i = 0; i < 6; i++) codes.push((await ask("5635550166")).status);
+    expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
+    expect((await ask("12345")).status).toBe(422);
+  });
+  it("texts the code and never shows it once texting is on, and never shows it on a live server", async () => {
+    vi.stubEnv("SMS_ENABLED", "true");
+    expect((await ask("5635550155")).body).toEqual({});
+    expect(f.texts).toMatchObject([{ to: "+15635550155", body: expect.stringMatching(/\d{6}/) }]);
+    vi.stubEnv("SMS_ENABLED", "false");
+    for (const env of ["production", ""]) {
+      vi.stubEnv("APP_ENV", env);
+      expect(await ask("5635550144")).toMatchObject({ status: 503, body: { error: { code: "not_configured" } } });
+    }
+    vi.unstubAllEnvs();
+  });
+  it("can't be used to run a business or join a team", async () => {
+    const invite = await sign("invite", { tenantId: shop, staffId: ids.marcus! }, "1h");
+    expect((await call("POST", "invite/[token]", { as: "phone", params: { token: invite } })).body.error.code).toBe("email_needed");
+    await expect(withSystem(db, (tx) => tx.update(schema.users).set({ role: "owner" }).where(eq(schema.users.phoneLogin, "+15635550199")))).rejects.toThrow();
   });
 });
 

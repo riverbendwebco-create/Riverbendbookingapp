@@ -11,8 +11,10 @@ interface Session {
   /** "owner" shows the business tools; "book" shows the customer side. */
   mode: Mode;
   setMode: (mode: Mode) => void;
-  signIn: (path: string, body: unknown) => Promise<void>;
+  signIn: (path: string, body: unknown) => Promise<Me>;
   signOut: () => Promise<void>;
+  /** Fetches the profile again, such as after a first booking adds their name. */
+  refreshMe: () => Promise<unknown>;
   /** After the account is deleted there is nothing left to sign out of. */
   forget: () => Promise<void>;
 }
@@ -70,6 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await save("token", result.token);
       const next = await loadMe();
       setMode(next.membership ? "owner" : "book");
+      return next;
     },
     [loadMe, setMode],
   );
@@ -80,8 +83,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [forget]);
 
   const value = useMemo(
-    () => ({ ready, me, mode: me?.membership ? mode : ("book" as const), setMode, signIn, signOut, forget }),
-    [ready, me, mode, setMode, signIn, signOut, forget],
+    () => ({ ready, me, mode: me?.membership ? mode : ("book" as const), setMode, signIn, signOut, forget, refreshMe: loadMe }),
+    [ready, me, mode, setMode, signIn, signOut, forget, loadMe],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

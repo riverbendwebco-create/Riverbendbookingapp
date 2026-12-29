@@ -20,6 +20,7 @@ Reviewed by Claude, who also wrote the code. Get an outside review before launch
 | Square OAuth tokens | AES-256-GCM, tied to one business and one purpose. Never sent to a browser or the app | Automated tests and code review |
 | Double booking | Locks plus a database constraint | 20 people booking one slot at once: one succeeds |
 | Webhooks | Signature checked, repeats ignored, and subscription status re-read from Square rather than trusted | Tests with a stand-in for Square |
+| Phone sign-in | Codes last 10 minutes, work once and stop after 5 wrong tries. Only a keyed hash is stored. Phone accounts can never be an owner or staff account, which the database enforces. **While texts are off, the test site shows the code on screen, so anyone can sign in as any phone number there. Never put real customers on it.** A live server refuses instead | Tests |
 | Passwords | scrypt. A password change signs out every device | Tests |
 | Other websites using a signed-in cookie | Refused | Tests |
 | Script injection | Strict content security policy with a new nonce per page | Response headers inspected in Chrome |
