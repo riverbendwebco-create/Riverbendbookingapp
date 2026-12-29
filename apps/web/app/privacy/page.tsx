@@ -12,7 +12,7 @@ const SECTIONS: [string, string[]][] = [
 export default function Privacy() {
   return (
     <main className="mx-auto max-w-2xl px-5 py-8">
-      <Brand />
+      <Brand href={null} />
       <h1 className="mb-4 mt-8 text-3xl font-bold tracking-tight">Privacy</h1>
       <Notice kind="warn">Draft for staging. Have a lawyer review it before launch.</Notice>
       {SECTIONS.map(([title, lines]) => <section key={title} className="mt-8"><h2 className="text-xl font-bold">{title}</h2>{lines.map((l) => <p key={l} className="mt-2">{l}</p>)}</section>)}

@@ -10,7 +10,9 @@ export function Mark({ className = "size-8" }: { className?: string }) {
     </svg>
   );
 }
-export function Brand({ href = "/", light = false }: { href?: string; light?: boolean }) {
+/** Pass href={null} on pages the phone app opens, which must not lead to our pricing. */
+export function Brand({ href = "/", light = false }: { href?: string | null; light?: boolean }) {
+  if (href === null) return <span className="inline-flex items-center gap-2 text-xl font-bold tracking-tight"><Mark /> Rivbend</span>;
   return (
     <Link href={href} className={`inline-flex min-h-11 items-center gap-2 text-xl font-bold tracking-tight ${light ? "text-white" : "text-ink"}`}>
       <Mark /> Rivbend
