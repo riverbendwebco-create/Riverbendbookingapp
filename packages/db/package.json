@@ -8,6 +8,7 @@
     "generate": "drizzle-kit generate",
     "migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",
+    "prepare:staging": "tsx scripts/prepare-staging.ts",
     "check": "tsx scripts/check.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"

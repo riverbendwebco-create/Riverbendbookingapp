@@ -1,10 +1,10 @@
-# STAGING ONLY. Creates nothing until someone connects this repository in Render
+# STAGING ONLY, and only free plans, so it costs $0. Creates nothing until someone connects this repository in Render
 # under Blueprints. There is no production service here on purpose.
 # https://render.com/docs/blueprint-spec
 databases:
   - name: rivbend-staging-db
     databaseName: rivbend_staging
-    plan: 0.1c-256mb
+    plan: free # Render deletes free databases after 30 days (plus 14 days' grace)
     postgresMajorVersion: "16"
     ipAllowList: [] # reachable only from Render's private network
 
@@ -12,12 +12,11 @@ services:
   - type: web
     name: rivbend-staging
     runtime: node
-    plan: 0.5c-512mb
+    plan: free # sleeps after 15 minutes without visitors
     branch: rivbend-staging
     autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run build
-    preDeployCommand: npm run db:migrate && npm run seed -w @rivbend/db -- --if-missing
-    startCommand: npm run start
+    startCommand: npm run prepare:staging -w @rivbend/db && cd apps/web && exec ../../node_modules/.bin/next start # without npm around it, to save memory
     healthCheckPath: /api/health
     envVars:
       - { key: APP_ENV, value: staging }
@@ -40,17 +39,5 @@ services:
       # Email: RESEND_API_KEY, EMAIL_FROM
       # Phone app: EXPO_ACCESS_TOKEN, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, ANDROID_SHA256_CERT_FINGERPRINT
 
-  # Reminders, Square token refresh and the daily subscription check.
-  - type: cron
-    name: rivbend-staging-jobs
-    runtime: node
-    plan: 0.5c-512mb
-    branch: rivbend-staging
-    schedule: "*/10 * * * *"
-    buildCommand: echo "Nothing to build"
-    startCommand: node scripts/run-jobs.mjs
-    envVars:
-      - key: WEB_HOST
-        fromService: { type: web, name: rivbend-staging, envVarKey: RENDER_EXTERNAL_HOSTNAME }
-      - key: JOBS_SECRET
-        fromService: { type: web, name: rivbend-staging, envVarKey: JOBS_SECRET }
+  # No scheduler here, because Render has no free one. Reminders, Square token refresh and the
+  # daily subscription check only run when scripts/run-jobs.mjs is run by hand or on a schedule.
