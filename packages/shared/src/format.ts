@@ -42,3 +42,18 @@ export function slugify(name: string): string {
     .slice(0, 60)
     .replace(/^-+|-+$/g, "");
 }
+
+/** "$45.50" or "45.5" to 4550. Null if it is not an amount of money. */
+export function parseMoney(text: string): number | null {
+  const match = text.trim().replace(/^\$/, "").replace(/,/g, "").match(/^(\d{1,6})(?:\.(\d{1,2}))?$/);
+  return match ? Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0")) : null;
+}
+
+/** Black or white, whichever reads better on the given #rrggbb color. */
+export function textOn(hex: string): "#ffffff" | "#111111" {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#111111" : "#ffffff";
+}

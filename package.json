@@ -11,6 +11,7 @@
     "start": "npm run start -w @rivbend/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "square:setup": "npm run square:setup -w @rivbend/web",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:generate": "npm run generate -w @rivbend/db",

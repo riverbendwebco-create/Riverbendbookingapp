@@ -1,0 +1,22 @@
+import { getAvailability } from "@rivbend/db";
+import { z } from "zod";
+import { api } from "@/lib/server/api";
+import { tenantIdBySlug } from "@/lib/server/businesses";
+
+const query = z.object({
+  serviceId: z.uuid(),
+  staffId: z.uuid().optional(),
+  from: z.iso.date(),
+  days: z.coerce.number().int().min(1).max(31).default(7),
+});
+
+export const GET = api<{ slug: string }, "public", never, typeof query>({ access: "public", query, limit: 600 }, async ({ s, params, query }) => {
+  const tenantId = await tenantIdBySlug(s.db, params.slug);
+  const { timeZone, days } = await getAvailability(
+    s.db,
+    tenantId,
+    { serviceId: query.serviceId, staffId: query.staffId ?? null, from: query.from, days: query.days },
+    { trialDays: s.trialDays, now: s.now() },
+  );
+  return { timeZone, days: days.map((d) => ({ date: d.date, slots: d.slots.map((x) => ({ start: x.start, time: x.time })) })) };
+});

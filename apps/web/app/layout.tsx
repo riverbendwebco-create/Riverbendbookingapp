@@ -1,16 +1,23 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Schibsted_Grotesk } from "next/font/google";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+const body = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-body" });
+
 export const metadata: Metadata = {
-  title: "Rivbend (staging)",
+  title: { default: "Rivbend: online booking for local businesses", template: "%s | Rivbend" },
+  description: "Online booking for barbershops, salons, detailers and studios. $25 a month, for your whole team.",
   robots: { index: false, follow: false },
 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await connection(); // Every page needs a fresh security nonce, so none are prebuilt.
   return (
-    <html lang="en">
-      <body className="bg-white text-slate-900 antialiased">{children}</body>
+    <html lang="en" className={body.variable}>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
