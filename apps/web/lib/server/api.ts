@@ -35,7 +35,7 @@ interface Context<P, B, Q> {
   later: (task: () => Promise<void>) => void;
 }
 
-const BOOKING_STATUS: Record<string, number> = { slot_taken: 409, not_allowed: 409, booking_paused: 409, deposit_required: 422, not_bookable: 422, not_found: 404 };
+const BOOKING_STATUS: Record<string, number> = { slot_taken: 409, not_allowed: 409, booking_paused: 409, not_bookable: 422, not_found: 404 };
 
 export function toResponse(error: unknown): Response {
   const reply = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status });

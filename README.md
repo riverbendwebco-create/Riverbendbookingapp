@@ -47,9 +47,11 @@ Free limits: the site sleeps after 15 minutes without visitors and takes a minut
 
 ## Turn on Square Sandbox
 
+Square is only for the $25 a month that businesses pay Rivbend, on the website. Customers pay at the shop, so the app takes no customer payments.
+
 1. At https://developer.squareup.com/apps create an app and copy its **Sandbox** values into `.env.local` (or Render).
 2. Run `npm run square:setup`. It creates the $25 plan and prints the plan ID to add.
-3. In the Square app, set the OAuth redirect URL to `https://YOUR-ADDRESS/api/square/oauth/callback` and add a webhook to `https://YOUR-ADDRESS/api/webhooks/square` for `subscription.*`, `invoice.*`, `payment.*` and `oauth.authorization.revoked`.
+3. In the Square app, add a webhook to `https://YOUR-ADDRESS/api/webhooks/square` for `subscription.*` and `invoice.*`.
 
 What to test afterwards is in [docs/SANDBOX-TESTS.md](docs/SANDBOX-TESTS.md). See also the [security audit](docs/SECURITY-AUDIT.md) and [app store checklist](docs/APP-STORE-CHECKLIST.md).
 

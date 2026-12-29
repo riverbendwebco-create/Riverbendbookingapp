@@ -96,7 +96,7 @@ export const tenants = pgTable(
     squareMerchantId: text("square_merchant_id"),
     squareAccessTokenEncrypted: text("square_access_token_encrypted"),
     squareRefreshTokenEncrypted: text("square_refresh_token_encrypted"),
-    /** Where online payments go. Set when the business connects Square. */
+    /** Unused, like the other deposit and payment columns: customers pay at the shop. */
     squareLocationId: text("square_location_id"),
     squareTokenExpiresAt: utc("square_token_expires_at"),
     requireDeposit: boolean("require_deposit").notNull().default(false),

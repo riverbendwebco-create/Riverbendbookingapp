@@ -8,14 +8,13 @@ import { currentUser } from "@/lib/server/session";
 const INCLUDED: [string, string][] = [
   ["Everyone on your team", "Give each person their own hours, prices and services. Customers pick who they want, or take the first opening."],
   ["No double bookings", "Two people can tap the same time at the same moment. Only one of them gets it."],
-  ["Deposits to your Square", "Take a deposit or full payment when people book. The money goes straight to your own Square account."],
+  ["Paid your way", "Customers pay you at the shop, the way they do now. Rivbend only handles the booking."],
   ["Reminders", "Customers hear from you a day ahead and again two hours before, by email and in the app."],
   ["Works on your website", "Paste one line of code to add a Book Now button, or share your booking link anywhere."],
   ["Run it from your phone", "See the day, add a walk-in and change your hours from the Rivbend app."],
 ];
 const QUESTIONS: [string, string][] = [
-  ["Does Rivbend take a cut of my payments?", "No. You pay $25 a month. Square charges its usual card processing fees on payments you take."],
-  ["Do I need Square?", "Only if you want customers to pay online. Without it, they book and pay you in person."],
+  ["Does Rivbend take a cut of my payments?", "No. Customers pay you directly at the shop. You pay $25 a month and that's it."],
   ["Does it cost more to add staff?", "No. The price is the same for one person or twenty."],
   ["What happens when I cancel?", "Online booking stays on until the end of the month you've paid for, then it turns off."],
 ];

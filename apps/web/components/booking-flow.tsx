@@ -1,5 +1,5 @@
 "use client";
-import { formatDuration, formatMoney, formatPhone, formatWhen, startOfMonth, textOn, utcToLocal, type CalendarDay, type PaymentChoice } from "@rivbend/shared";
+import { formatDuration, formatMoney, formatPhone, formatWhen, startOfMonth, textOn, utcToLocal, type CalendarDay } from "@rivbend/shared";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PublicBusiness } from "@/lib/server/businesses";
@@ -35,7 +35,6 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
   const [start, setStart] = useState<string | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
   const [taken, setTaken] = useState<string | null>(null);
-  const [payment, setPayment] = useState<PaymentChoice>("none");
   const [done, setDone] = useState<{ manageUrl: string; emailed: boolean } | null>(null);
   const bookingId = useRef("");
   const asked = useRef(0);
@@ -46,7 +45,6 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
   const offer = service?.staff.find((p) => p.id === staffId);
   const person = offer && b.staff.find((p) => p.id === offer.id);
   const price = offer?.priceCents ?? (service ? Math.min(...service.staff.map((p) => p.priceCents)) : 0);
-  const deposit = Math.min(service?.depositCents ?? 0, price);
   const theme = embed ? ({ "--accent": b.primaryColor, "--on-accent": textOn(b.primaryColor) } as CSSProperties) : undefined;
   const steps: Step[] = service?.staff.length === 1 ? ["service", "time", "confirm"] : ["service", "who", "time", "confirm"];
 
@@ -93,7 +91,6 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
     const next = b.services.find((s) => s.id === id)!;
     setServiceId(id);
     clearTime();
-    setPayment(b.depositRequired && next.depositCents ? "deposit" : "none");
     setStaffId(next.staff.length === 1 ? next.staff[0]!.id : null);
     go(next.staff.length === 1 ? "time" : "who");
   };
@@ -103,7 +100,7 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
     run(async () => {
       bookingId.current ||= crypto.randomUUID();
       try {
-        const result = await request<{ manageUrl?: string; payUrl?: string; emailed: boolean }>(`/api/public/businesses/${b.slug}/bookings`, "POST", {
+        const result = await request<{ manageUrl: string; emailed: boolean }>(`/api/public/businesses/${b.slug}/bookings`, "POST", {
           bookingId: bookingId.current,
           serviceId,
           staffId: staffId === "any" ? null : staffId,
@@ -112,10 +109,8 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
           customerEmail: form.get("email"),
           customerPhone: customer?.phone ?? form.get("phone"),
           notes: form.get("notes"),
-          payment,
         });
-        if (result.payUrl) window.location.assign(result.payUrl);
-        else setDone({ manageUrl: result.manageUrl!, emailed: result.emailed });
+        setDone(result);
       } catch (e) {
         if (!(e instanceof RequestError) || e.code !== "slot_taken") throw e;
         bookingId.current = "";
@@ -215,7 +210,6 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
     );
   }
   if (step === "confirm" && service && start) {
-    const pays = b.takesPayments && price > 0;
     return shell(
       <form key="confirm" id="book" className="app-in" onChange={() => (bookingId.current = "")} onSubmit={(e) => { e.preventDefault(); void submit(new FormData(e.currentTarget)); }}>
         {title}
@@ -233,19 +227,11 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
               <AppInput name="notes" label="Anything they should know?" optional maxLength={1000} />
             </div>
           </details>
-          {pays && (
-            <fieldset className="space-y-2">
-              <legend className="mb-1.5 font-semibold">Payment</legend>
-              {!(b.depositRequired && deposit > 0) && <Pay checked={payment === "none"} onChange={() => setPayment("none")}>Pay at the appointment</Pay>}
-              {deposit > 0 && deposit < price && <Pay checked={payment === "deposit"} onChange={() => setPayment("deposit")}>Pay a {formatMoney(deposit)} deposit now</Pay>}
-              <Pay checked={payment === "full"} onChange={() => setPayment("full")}>Pay in full now</Pay>
-            </fieldset>
-          )}
-          <p className="text-sm text-(--soft)">{b.cancellationWindowHours > 0 ? `You can cancel online up to ${b.cancellationWindowHours} hours before.` : "You can cancel online until it starts."}</p>
+          <p className="text-sm text-(--soft)">Pay at the shop. {b.cancellationWindowHours > 0 ? `You can cancel online up to ${b.cancellationWindowHours} hours before.` : "You can cancel online until it starts."}</p>
           {error && <Problem>{error}</Problem>}
         </div>
       </form>,
-      <BigButton type="submit" form="book" busy={busy}>{payment === "none" ? "Book it" : "Continue to payment"}</BigButton>,
+      <BigButton type="submit" form="book" busy={busy}>Book it</BigButton>,
     );
   }
   return shell(
@@ -263,7 +249,4 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
       </ul>
     </div>,
   );
-}
-function Pay({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
-  return <label className="flex min-h-14 cursor-pointer items-center gap-4 rounded-2xl border border-(--edge) px-4 font-semibold has-checked:border-(--fg)"><input type="radio" name="payment" checked={checked} onChange={onChange} className="size-5 accent-(--accent)" />{children}</label>;
 }

@@ -11,7 +11,7 @@ export function DeleteAccount({ owner }: { owner: boolean }) {
     <div className="space-y-4">
       <p className="text-muted">
         {owner
-          ? "This deletes your business, booking page, team and booking history. It cancels upcoming bookings, refunds what customers paid online for them, and ends your subscription. It can't be undone."
+          ? "This deletes your business, booking page, team and booking history. It cancels upcoming bookings and ends your subscription. It can't be undone."
           : "This deletes your account and cancels your upcoming bookings. It can't be undone."}
       </p>
       {!open ? (

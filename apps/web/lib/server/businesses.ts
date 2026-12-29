@@ -1,4 +1,4 @@
-import { canTakePayments, schema, withSystem, withTenant, pgErrorCode, type Database, type Tenant } from "@rivbend/db";
+import { schema, withSystem, withTenant, pgErrorCode, type Database, type Tenant } from "@rivbend/db";
 import {
   isBookingOpen,
   onboardingSchema,
@@ -12,7 +12,6 @@ import {
 import { and, asc, desc, eq, gt, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Membership, User } from "./accounts";
-import { config } from "./config";
 import { AppError } from "./errors";
 
 const { appointments, availabilityOverrides, services, staffMembers, staffSchedules, staffServices, tenants, users } = schema;
@@ -34,8 +33,7 @@ export async function createBusiness(db: Database, user: User, input: z.output<t
     if (existing) throw new AppError(409, "You already have a business on Rivbend.", "has_business");
     const [tenant] = await tx
       .insert(tenants)
-      // A deposit rule needs Square, which is connected later.
-      .values({ ...input.business, email: input.business.email ?? user.email, requireDeposit: false, ownerUserId: user.id })
+      .values({ ...input.business, email: input.business.email ?? user.email, ownerUserId: user.id })
       .returning({ id: tenants.id });
     const tenantId = tenant!.id;
     if (user.role === "customer" || user.role === "staff") await tx.update(users).set({ role: "owner" }).where(eq(users.id, user.id));
@@ -79,19 +77,15 @@ export async function publicBusiness(db: Database, slug: string, trialDays: numb
     const serviceRows = await tx.select().from(services).where(eq(services.isActive, true)).orderBy(asc(services.sortOrder), asc(services.name));
     const staffRows = await tx.select().from(staffMembers).where(eq(staffMembers.isActive, true)).orderBy(asc(staffMembers.sortOrder), asc(staffMembers.displayName));
     const offers = await tx.select().from(staffServices);
-    const payments = canTakePayments(tenant!) && config.square.configured;
     return {
       ...publicProfile(tenant!),
       bookingOpen: isBookingOpen(tenant!, trialDays, now),
-      takesPayments: payments,
-      depositRequired: payments && tenant!.requireDeposit,
       services: serviceRows
         .map((s) => ({
           id: s.id,
           name: s.name,
           description: s.description,
           priceCents: s.priceCents,
-          depositCents: s.depositCents,
           durationMins: s.durationMins,
           staff: staffRows.flatMap((p) => {
             const offer = offers.find((o) => o.staffId === p.id && o.serviceId === s.id);
@@ -136,11 +130,9 @@ export async function dashboard(db: Database, tenantId: string, trialDays: numbe
         ...publicProfile(t!),
         email: t!.email,
         bookingLeadTimeMins: t!.bookingLeadTimeMins,
-        requireDeposit: t!.requireDeposit,
-        squareConnected: canTakePayments(t!),
         bookingOpen: isBookingOpen(t!, trialDays, now),
       },
-      services: serviceRows.map(({ tenantId: _t, ...s }) => s),
+      services: serviceRows.map(({ tenantId: _t, depositCents: _d, ...s }) => s),
       staff: staffRows.map(({ tenantId: _t, userId, ...p }) => ({
         ...p,
         hasLogin: userId !== null,
@@ -161,10 +153,6 @@ export function billingSummary(t: Tenant, trialDays: number) {
 export async function updateBusiness(db: Database, tenantId: string, patch: Partial<BusinessInput>): Promise<void> {
   if (Object.keys(patch).length === 0) return;
   await withTenant(db, tenantId, async (tx) => {
-    if (patch.requireDeposit) {
-      const [t] = await tx.select().from(tenants);
-      if (!canTakePayments(t!)) throw new AppError(409, "Connect Square first to require deposits.", "square_needed");
-    }
     await tx.update(tenants).set(patch).where(eq(tenants.id, tenantId));
   }).catch(slugTaken);
 }
@@ -176,7 +164,7 @@ const missing = (what: string): never => {
 export async function saveService(db: Database, tenantId: string, id: string | null, input: ServiceInput): Promise<string> {
   return withTenant(db, tenantId, async (tx) => {
     if (id) {
-      const [row] = await tx.update(services).set(input).where(eq(services.id, id)).returning({ id: services.id });
+      const [row] = await tx.update(services).set({ ...input, depositCents: null }).where(eq(services.id, id)).returning({ id: services.id });
       return row?.id ?? missing("Service");
     }
     const [row] = await tx.insert(services).values({ ...input, tenantId }).returning({ id: services.id });
@@ -288,8 +276,6 @@ export async function listAppointments(db: Database, member: Pick<Membership, "t
       start: a.startDatetime,
       end: a.endDatetime,
       priceCents: a.priceCents,
-      paidCents: a.depositPaidCents,
-      refundedCents: a.refundedCents,
       status: a.status,
       notes: a.notes,
     }));
@@ -325,7 +311,6 @@ export async function adminOverview(db: Database, search: string, now: Date) {
         createdAt: tenants.createdAt,
         ownerName: users.fullName,
         ownerEmail: users.email,
-        squareConnected: sql<boolean>`${tenants.squareAccessTokenEncrypted} IS NOT NULL`,
         bookings30d: sql<number>`(SELECT count(*)::int FROM ${appointments} a WHERE a.tenant_id = ${tenants.id} AND a.created_at > ${new Date(now.getTime() - 30 * 86_400_000).toISOString()}::timestamptz)`,
       })
       .from(tenants)

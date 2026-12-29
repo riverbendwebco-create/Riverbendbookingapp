@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { dayLabel, WeekPicker } from "@/components/when";
-import { Button, Chips, Link, List, Muted, Notice, Screen, Sheet, Title, Toggle, Waiting } from "@/components/ui";
+import { Button, Chips, Link, List, Muted, Notice, Screen, Sheet, Title, Waiting } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useDashboard } from "@/lib/dashboard";
 import type { Dashboard, OwnerAppointment } from "@/lib/types";
@@ -71,14 +71,12 @@ function Row({ a, tz, who, onPress }: { a: OwnerAppointment; tz: string; who: bo
 
 function Details({ a, tz, onClose, onChanged }: { a: OwnerAppointment; tz: string; onClose: () => void; onChanged: () => Promise<void> }) {
   const [canceling, setCanceling] = useState(false);
-  const [refund, setRefund] = useState(true);
   const { busy, error, run } = useAction();
-  const paid = a.paidCents - a.refundedCents;
-  const set = (status: "completed" | "no_show" | "canceled") => run(async () => { await api(`/owner/appointments/${a.id}`, "PATCH", { status, refund }); await onChanged(); });
+  const set = (status: "completed" | "no_show" | "canceled") => run(async () => { await api(`/owner/appointments/${a.id}`, "PATCH", { status }); await onChanged(); });
   const facts: [string, string][] = [
     ["When", formatWhen(a.start, tz)],
     ["What", `${a.serviceName} with ${a.staffName}`],
-    ["Price", `${formatMoney(a.priceCents)}${a.paidCents > 0 ? `, ${formatMoney(a.paidCents)} paid online` : ""}${a.refundedCents > 0 ? `, ${formatMoney(a.refundedCents)} refunded` : ""}`],
+    ["Price", formatMoney(a.priceCents)],
     ["Status", STATUS[a.status]],
     ...(a.notes ? [["Note", a.notes] as [string, string]] : []),
   ];
@@ -96,7 +94,6 @@ function Details({ a, tz, onClose, onChanged }: { a: OwnerAppointment; tz: strin
       {canceling ? (
         <View className="gap-3">
           <Text className="text-base font-semibold text-ink">Cancel this booking?{a.customerEmail ? ` We'll email ${a.customerName}.` : ""}</Text>
-          {paid > 0 && <Toggle label={`Refund ${formatMoney(paid)}`} value={refund} onChange={setRefund} />}
           <Button kind="danger" title="Yes, cancel it" busy={busy} onPress={() => set("canceled")} />
           <Button kind="secondary" title="Keep it" disabled={busy} onPress={() => setCanceling(false)} />
         </View>
@@ -104,7 +101,7 @@ function Details({ a, tz, onClose, onChanged }: { a: OwnerAppointment; tz: strin
         <View className="gap-3">
           {["confirmed", "no_show"].includes(a.status) && <Button title="Mark done" busy={busy} onPress={() => set("completed")} />}
           {["confirmed", "completed"].includes(a.status) && <Button kind="secondary" title="No-show" disabled={busy} onPress={() => set("no_show")} />}
-          {["confirmed", "pending_payment"].includes(a.status) && <Button kind="secondary" title="Cancel booking" disabled={busy} onPress={() => setCanceling(true)} />}
+          {a.status === "confirmed" && <Button kind="secondary" title="Cancel booking" disabled={busy} onPress={() => setCanceling(true)} />}
         </View>
       )}
     </Sheet>

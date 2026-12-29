@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const SETTINGS = [["/dashboard/settings", "Business"], ["/dashboard/website", "Website"], ["/dashboard/payments", "Payments"], ["/dashboard/billing", "Billing"]] as const;
+const SETTINGS = [["/dashboard/settings", "Business"], ["/dashboard/website", "Website"], ["/dashboard/billing", "Billing"]] as const;
 const LINKS = [["/dashboard", "Calendar"], ["/dashboard/services", "Services"], ["/dashboard/team", "Team"], ["/dashboard/settings", "Settings"]] as const;
 const inSettings = (path: string) => SETTINGS.some(([href]) => href === path);
 

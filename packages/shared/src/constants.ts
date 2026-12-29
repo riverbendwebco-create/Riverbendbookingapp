@@ -4,7 +4,7 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "canceled"] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
-/** pending_payment holds a slot for a few minutes while the customer pays online. */
+/** pending_payment is unused: customers pay at the shop. It stays because the database type lists it. */
 export const APPOINTMENT_STATUSES = ["confirmed", "completed", "canceled", "no_show", "pending_payment"] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
@@ -14,8 +14,6 @@ export const SLOT_INTERVAL_MINS = 15;
 /** How far ahead customers can book. */
 export const BOOKING_HORIZON_DAYS = 180;
 
-/** How long an unpaid online booking keeps its slot. */
-export const PAYMENT_HOLD_MINS = 15;
 
 export const BUSINESS_CATEGORIES = ["barbershop", "salon", "spa", "auto_detailing", "studio", "contractor", "other"] as const;
 export type BusinessCategory = (typeof BUSINESS_CATEGORIES)[number];

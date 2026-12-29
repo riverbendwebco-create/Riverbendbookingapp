@@ -7,7 +7,6 @@ import {
   createBooking,
   createOwnerBooking,
   getAvailability,
-  recordPayment,
   setBookingStatus,
 } from "../src/booking";
 import { withSystem, withTenant, type Database } from "../src/client";
@@ -37,7 +36,7 @@ beforeAll(async () => {
       { tenantId: shop, displayName: "Bo", sortOrder: 1 },
     ]).returning();
     [ann, bo] = people.map((p) => p.id) as [string, string];
-    const [s] = await tx.insert(services).values({ tenantId: shop, name: "Cut", priceCents: 3000, depositCents: 1000, durationMins: 30, bufferAfterMins: 10 }).returning();
+    const [s] = await tx.insert(services).values({ tenantId: shop, name: "Cut", priceCents: 3000, durationMins: 30, bufferAfterMins: 10 }).returning();
     cut = s!.id;
     await tx.insert(staffSchedules).values(people.map((p) => ({ tenantId: shop, staffId: p.id, dayOfWeek: 2, startTime: "09:00", endTime: "12:00" })));
     await tx.insert(staffServices).values([
@@ -53,21 +52,19 @@ const setShop = (values: Partial<typeof tenants.$inferInsert>) =>
 
 beforeEach(async () => {
   await withSystem(db, (tx) => tx.delete(appointments));
-  await setShop({
-    subscriptionStatus: "active", requireDeposit: false, squareMerchantId: "m", squareLocationId: "l", squareAccessTokenEncrypted: "x",
-  });
+  await setShop({ subscriptionStatus: "active" });
 });
 
 const input = (over: Partial<BookingInput> = {}): BookingInput => ({
   bookingId: randomUUID(), serviceId: cut, staffId: ann, start: at("09:00"), customerName: "Cy", customerEmail: "cy@example.com",
-  customerPhone: "5635550100", notes: null, payment: "none", ...over,
+  customerPhone: "5635550100", notes: null, ...over,
 });
 const code = (p: Promise<unknown>) => p.then(() => "ok", (e) => e.code ?? String(e));
 
 describe("createBooking", () => {
   it("uses the person's own price and removes the slot from availability", async () => {
     const row = await createBooking(db, shop, input(), options);
-    expect(row).toMatchObject({ status: "confirmed", priceCents: 3500, amountDueCents: 0, blockedUntil: at("09:40") });
+    expect(row).toMatchObject({ status: "confirmed", priceCents: 3500, blockedUntil: at("09:40") });
     const { days } = await getAvailability(db, shop, { serviceId: cut, staffId: ann, from: TUESDAY, days: 1 }, options);
     expect(days[0]!.slots.map((s) => s.time).slice(0, 2)).toEqual(["09:45", "10:00"]);
   });
@@ -121,40 +118,11 @@ describe("createBooking", () => {
   });
 });
 
-describe("online payment holds", () => {
-  const paid = (over: Partial<BookingInput> = {}) => createBooking(db, shop, input({ payment: "deposit", ...over }), options);
-
-  it("holds the slot, then confirms once when paid", async () => {
-    const row = await paid();
-    expect(row).toMatchObject({ status: "pending_payment", amountDueCents: 1000 });
-    expect(await code(createBooking(db, shop, input(), options))).toBe("slot_taken");
-    const pay = { id: "pay1", amountCents: 1000 };
-    const outcomes = await Promise.all([recordPayment(db, shop, row.id, pay), recordPayment(db, shop, row.id, pay)]);
-    expect(outcomes.map((o) => o.outcome).sort()).toEqual(["already_recorded", "confirmed"]);
-    expect((await recordPayment(db, shop, row.id, { id: "pay2", amountCents: 1000 })).outcome).toBe("refund");
-  });
-
-  it("frees an unpaid slot after 15 minutes, and refunds a payment that arrives too late", async () => {
-    const row = await paid();
-    const later = { trialDays: 14, now: new Date(NOW.getTime() + 16 * 60_000) };
-    expect(await code(createBooking(db, shop, input(), later))).toBe("ok");
-    expect((await recordPayment(db, shop, row.id, { id: "late", amountCents: 1000 })).outcome).toBe("refund");
-  });
-
-  it("requires a deposit when the business does, unless Square is not connected", async () => {
-    await setShop({ requireDeposit: true });
-    expect(await code(createBooking(db, shop, input(), options))).toBe("deposit_required");
-    expect(await createBooking(db, shop, input({ payment: "full" }), options)).toMatchObject({ amountDueCents: 3500 });
-    await setShop({ squareAccessTokenEncrypted: null });
-    expect(await createBooking(db, shop, input({ start: at("10:00") }), options)).toMatchObject({ status: "confirmed" });
-  });
-});
-
 describe("owner changes", () => {
   it("lets the owner book outside hours but never double-book", async () => {
     const early = { ...input({ start: at("07:00") }), staffId: ann, customerEmail: null, customerPhone: null };
-    expect((await createOwnerBooking(db, shop, early, NOW)).status).toBe("confirmed");
-    expect(await code(createOwnerBooking(db, shop, { ...early, bookingId: randomUUID(), start: at("07:15") }, NOW))).toBe("slot_taken");
+    expect((await createOwnerBooking(db, shop, early)).status).toBe("confirmed");
+    expect(await code(createOwnerBooking(db, shop, { ...early, bookingId: randomUUID(), start: at("07:15") }))).toBe("slot_taken");
   });
 
   it("allows only sensible status changes", async () => {

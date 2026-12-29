@@ -49,7 +49,7 @@ export function Wizard({ ownerName, email }: { ownerName: string; email: string 
     if (step < STEPS.length - 1) return setStep(step + 1);
     void run(async () => {
       const input: OnboardingInput = {
-        business: { ...b, slug: link, email, primaryColor: "#0A0A0A", bookingLeadTimeMins: 60, cancellationWindowHours: 24, requireDeposit: false },
+        business: { ...b, slug: link, email, primaryColor: "#0A0A0A", bookingLeadTimeMins: 60, cancellationWindowHours: 24 },
         hours,
         services: services.map((r) => ({ name: r.name, priceCents: parseMoney(r.price)!, durationMins: Number(r.mins) })),
         staff: team.map((displayName) => ({ displayName })),
@@ -69,7 +69,7 @@ export function Wizard({ ownerName, email }: { ownerName: string; email: string 
           <LinkButton href="/dashboard">Go to your calendar</LinkButton>
           <a href={`/book/${done}`} target="_blank" className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4">See your page</a>
         </div>
-        <p className="mt-6 text-muted">Before your trial ends, add a card in Settings under Billing to keep online booking on. To take deposits, connect Square in Settings under Payments.</p>
+        <p className="mt-6 text-muted">Before your trial ends, add a card in Settings under Billing to keep online booking on.</p>
       </div>
     );
   }

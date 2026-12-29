@@ -2,12 +2,11 @@ import { createHash } from "node:crypto";
 import { hashPassword, pgErrorCode, schema, verifyPassword, withSystem, type Database } from "@rivbend/db";
 import type { z } from "zod";
 import type { signupSchema } from "@rivbend/shared";
-import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { cancelBooking } from "./bookings";
 import { cancelSubscription } from "./billing";
 import { config } from "./config";
 import { AppError } from "./errors";
-import { disconnectSquare } from "./payments";
 import type { Services } from "./services";
 import { sign, verify } from "./signed";
 
@@ -128,7 +127,7 @@ export async function membershipOf(db: Database, userId: string): Promise<Member
 
 /**
  * Deletes an account and everything personal in it. For an owner this also
- * ends the subscription, cancels and refunds upcoming bookings, and deletes
+ * ends the subscription, cancels upcoming bookings, and deletes
  * the business. Stops at the first failure, and is safe to run again.
  */
 export async function deleteAccount(s: Services, user: User): Promise<void> {
@@ -136,7 +135,6 @@ export async function deleteAccount(s: Services, user: User): Promise<void> {
   for (const tenant of owned) {
     if (tenant.squareSubscriptionId && tenant.subscriptionStatus !== "canceled") await cancelSubscription(s, tenant.id);
     await cancelUpcoming(s, eq(appointments.tenantId, tenant.id), "business");
-    await disconnectSquare(s, tenant.id);
     await withSystem(s.db, async (tx) => {
       await tx.delete(appointments).where(eq(appointments.tenantId, tenant.id));
       await tx.delete(tenants).where(eq(tenants.id, tenant.id));
@@ -159,14 +157,14 @@ async function cancelUpcoming(s: Services, which: ReturnType<typeof eq>, by: "bu
       .select({ id: appointments.id, tenantId: appointments.tenantId, start: appointments.startDatetime, window: tenants.cancellationWindowHours })
       .from(appointments)
       .innerJoin(tenants, eq(tenants.id, appointments.tenantId))
-      .where(and(which, inArray(appointments.status, ["confirmed", "pending_payment"]), gt(appointments.startDatetime, s.now()))),
+      .where(and(which, eq(appointments.status, "confirmed"), gt(appointments.startDatetime, s.now()))),
   );
   // Sent before the rows are deleted, because the messages need them.
   const messages: (() => Promise<void>)[] = [];
   for (const row of rows) {
-    // A customer leaving late still cancels, but follows the shop's refund policy.
+    // Someone deleting their account can cancel late, so the shop's rule is skipped then.
     const inTime = s.now().getTime() <= row.start.getTime() - row.window * 3_600_000;
-    await cancelBooking(s, row.tenantId, row.id, by === "customer" && inTime ? "customer" : "business", { refund: by === "business" || inTime }, (m) => messages.push(m));
+    await cancelBooking(s, row.tenantId, row.id, by === "customer" && inTime ? "customer" : "business", (m) => messages.push(m));
   }
   for (const send of messages) await send().catch((e) => console.error("Cancellation message failed:", e));
 }

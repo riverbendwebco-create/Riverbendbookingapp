@@ -14,7 +14,7 @@ const day = (date: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC"
 export default async function Page() {
   const { tenantId } = await requireOwner();
   const s = live();
-  const ready = Boolean(config.square.configured && process.env.SQUARE_ACCESS_TOKEN && process.env.SQUARE_LOCATION_ID && process.env.SQUARE_SUBSCRIPTION_PLAN_VARIATION_ID);
+  const ready = config.square.configured;
   const synced = ready ? await syncSubscription(s, tenantId).catch((e) => (console.error("Billing sync failed:", e), null)) : null;
   const tenant = await loadTenant(s, tenantId);
   const [owner] = await withSystem(s.db, (tx) => tx.select().from(schema.users).where(eq(schema.users.id, tenant.ownerUserId)));

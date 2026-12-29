@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Pages a business may show inside its own website. */
-const EMBEDDABLE = /^\/(book|pay)\//;
-/** Pages with Square's card form, which runs from Square's servers. */
-const CARD_FORM = /^\/(pay\/|dashboard\/billing)/;
+const EMBEDDABLE = /^\/book\//;
+/** The page with Square's card form, which runs from Square's servers. */
+const CARD_FORM = /^\/dashboard\/billing/;
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

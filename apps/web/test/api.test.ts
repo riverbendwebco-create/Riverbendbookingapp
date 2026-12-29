@@ -57,7 +57,7 @@ beforeAll(async () => {
   const rival = await signUp(db, { fullName: "Rival Owner", email: "rival@example.com", password: "rival-password" });
   tokens.rival = await createSession(rival);
   await createBusiness(db, rival, {
-    business: { businessName: "Rival Cuts", slug: "rival-cuts", category: "barbershop", timezone: "America/Chicago", phone: null, email: null, address: null, city: null, state: null, zip: null, logoUrl: null, primaryColor: "#123456", bookingLeadTimeMins: 60, cancellationWindowHours: 24, requireDeposit: false },
+    business: { businessName: "Rival Cuts", slug: "rival-cuts", category: "barbershop", timezone: "America/Chicago", phone: null, email: null, address: null, city: null, state: null, zip: null, logoUrl: null, primaryColor: "#123456", bookingLeadTimeMins: 60, cancellationWindowHours: 24 },
     hours: [{ dayOfWeek: 1, startTime: "09:00", endTime: "17:00", isWorking: true }],
     services: [{ name: "Cut", priceCents: 2000, durationMins: 30 }],
     staff: [{ displayName: "Rival" }],
@@ -75,7 +75,7 @@ beforeAll(async () => {
 beforeEach(() => void (world.s = (f = fakeServices(db, NOW)).services));
 afterAll(async () => { await Promise.all(world.tasks); await pool?.end(); });
 
-const PUBLIC = ["health", "jobs", "webhooks/square", "auth/", "public/", "booking/", "pay/"];
+const PUBLIC = ["health", "jobs", "webhooks/square", "auth/", "public/", "booking/"];
 
 describe("every route", () => {
   it("turns away signed-out callers unless it is meant to be public", async () => {
@@ -92,7 +92,7 @@ describe("every route", () => {
   });
   it("keeps staff and customers out of owner-only routes", async () => {
     const mine = { id: ids.marcus! };
-    for (const [method, path] of [["POST", "owner/services"], ["PUT", "owner/services/[id]"], ["PATCH", "owner/business"], ["POST", "owner/staff"], ["PATCH", "owner/staff/[id]"], ["POST", "owner/staff/[id]/invite"], ["POST", "owner/time-off"], ["DELETE", "owner/time-off/[id]"], ["GET", "billing"], ["POST", "billing"], ["PUT", "billing"], ["DELETE", "billing"], ["POST", "square/disconnect"], ["GET", "square/oauth/start"]] as const) {
+    for (const [method, path] of [["POST", "owner/services"], ["PUT", "owner/services/[id]"], ["PATCH", "owner/business"], ["POST", "owner/staff"], ["PATCH", "owner/staff/[id]"], ["POST", "owner/staff/[id]/invite"], ["POST", "owner/time-off"], ["DELETE", "owner/time-off/[id]"], ["GET", "billing"], ["POST", "billing"], ["PUT", "billing"], ["DELETE", "billing"]] as const) {
       for (const as of ["staff", "customer", "admin"]) expect([path, as, (await call(method, path, { as, params: mine, ...(method !== "GET" && { body: {} }) })).status]).toEqual([path, as, 403]);
     }
   });
@@ -162,7 +162,7 @@ describe("signing in by phone", () => {
 
 describe("one business cannot reach another", () => {
   it("answers 404 for ids that belong to someone else", async () => {
-    const service = { name: "Hacked", description: null, priceCents: 1, durationMins: 30, bufferMins: 0, depositCents: null, isActive: true };
+    const service = { name: "Hacked", description: null, priceCents: 1, durationMins: 30, bufferMins: 0, isActive: true };
     const results = [
       await call("PUT", "owner/services/[id]", { as: "rival", params: { id: ids.service! }, body: service }),
       await call("PATCH", "owner/staff/[id]", { as: "rival", params: { id: ids.marcus! }, body: { displayName: "Hacked" } }),
@@ -187,7 +187,7 @@ describe("staff", () => {
 
 describe("sessions", () => {
   it("blocks changes sent from other websites with a signed-in cookie", async () => {
-    const body = { requireDeposit: false };
+    const body = { cancellationWindowHours: 24 };
     const cookie = tokens.owner!;
     expect((await call("PATCH", "owner/business", { cookie, body, headers: { origin: "https://evil.example" } })).body.error.code).toBe("bad_origin");
     expect((await call("PATCH", "owner/business", { cookie, body })).body.error.code).toBe("bad_origin");

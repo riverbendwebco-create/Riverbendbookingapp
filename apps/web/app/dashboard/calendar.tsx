@@ -1,7 +1,7 @@
 "use client";
 import { addDays, dayOfWeek, formatClock, formatMoney, formatTime, formatWhen, localToUtc, utcToLocal } from "@rivbend/shared";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Checkbox, Dialog, Input, LinkButton, Notice, PageTitle, Select, Textarea } from "@/components/ui";
+import { Button, Dialog, Input, LinkButton, Notice, PageTitle, Select, Textarea } from "@/components/ui";
 import { request, RequestError } from "@/lib/client/request";
 import { useAction } from "@/lib/client/use-action";
 import type { Dashboard, OwnerAppointment } from "@/lib/server/businesses";
@@ -115,16 +115,14 @@ export function Calendar({ timezone: tz, today, initialDate, staff, services, ti
 
 function Details({ appt: a, tz, onClose, onChanged }: { appt: Appt; tz: string; onClose: () => void; onChanged: () => void }) {
   const [canceling, setCanceling] = useState(false);
-  const [refund, setRefund] = useState(true);
   const { busy, error, run } = useAction();
-  const paid = a.paidCents - a.refundedCents;
-  const set = (status: string, extra = {}) => run(async () => { await request(`/api/owner/appointments/${a.id}`, "PATCH", { status, ...extra }); onChanged(); });
+  const set = (status: string) => run(async () => { await request(`/api/owner/appointments/${a.id}`, "PATCH", { status }); onChanged(); });
   return (
     <Dialog title={a.customerName} onClose={onClose}>
       <dl className="grid grid-cols-[6rem_1fr] gap-y-2">
         <dt className="text-muted">When</dt><dd className="font-semibold">{formatWhen(a.start, tz)}</dd>
         <dt className="text-muted">What</dt><dd>{a.serviceName} with {a.staffName}</dd>
-        <dt className="text-muted">Price</dt><dd>{formatMoney(a.priceCents)}{a.paidCents > 0 && `, ${formatMoney(a.paidCents)} paid online`}{a.refundedCents > 0 && `, ${formatMoney(a.refundedCents)} refunded`}</dd>
+        <dt className="text-muted">Price</dt><dd>{formatMoney(a.priceCents)}</dd>
         <dt className="text-muted">Status</dt><dd>{STATUS_LABEL[a.status]}</dd>
         {a.customerPhone && <><dt className="text-muted">Phone</dt><dd><a className="underline" href={`tel:${a.customerPhone.replace(/[^\d+]/g, "")}`}>{a.customerPhone}</a></dd></>}
         {a.customerEmail && <><dt className="text-muted">Email</dt><dd className="[overflow-wrap:anywhere]"><a className="underline" href={`mailto:${a.customerEmail}`}>{a.customerEmail}</a></dd></>}
@@ -134,14 +132,13 @@ function Details({ appt: a, tz, onClose, onChanged }: { appt: Appt; tz: string; 
       {canceling ? (
         <div className="mt-5 border-t border-line pt-4">
           <p className="font-semibold">Cancel this booking?{a.customerEmail && " We'll email the customer."}</p>
-          {paid > 0 && <Checkbox label={`Refund ${formatMoney(paid)}`} checked={refund} onChange={(e) => setRefund(e.target.checked)} />}
-          <div className="mt-3 flex flex-wrap gap-3"><Button kind="danger" busy={busy} onClick={() => set("canceled", { refund })}>Yes, cancel it</Button><Button kind="secondary" onClick={() => setCanceling(false)}>Keep it</Button></div>
+          <div className="mt-3 flex flex-wrap gap-3"><Button kind="danger" busy={busy} onClick={() => set("canceled")}>Yes, cancel it</Button><Button kind="secondary" onClick={() => setCanceling(false)}>Keep it</Button></div>
         </div>
       ) : (
         <div className="mt-5 flex flex-wrap gap-3">
           {["confirmed", "no_show"].includes(a.status) && <Button busy={busy} onClick={() => set("completed")}>Mark done</Button>}
           {["confirmed", "completed"].includes(a.status) && <Button kind="secondary" busy={busy} onClick={() => set("no_show")}>No-show</Button>}
-          {["confirmed", "pending_payment"].includes(a.status) && <Button kind="secondary" onClick={() => setCanceling(true)}>Cancel booking</Button>}
+          {a.status === "confirmed" && <Button kind="secondary" onClick={() => setCanceling(true)}>Cancel booking</Button>}
         </div>
       )}
     </Dialog>

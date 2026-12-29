@@ -37,14 +37,12 @@ export interface CardFormProps {
   applicationId: string;
   locationId: string;
   label: string;
-  /** Leave out to save a card without charging it now. */
-  amountCents?: number;
   contact: { name: string; email?: string | null };
   submit: (input: { sourceId: string; attemptId: string }) => Promise<void>;
 }
 
 /** Square's own card fields. Card numbers go straight to Square and never reach Rivbend. */
-export function CardForm({ applicationId, locationId, label, amountCents, contact, submit }: CardFormProps) {
+export function CardForm({ applicationId, locationId, label, contact, submit }: CardFormProps) {
   const box = useRef<HTMLDivElement>(null);
   const card = useRef<SquareCard | null>(null);
   const attempt = useRef<{ sourceId: string; attemptId: string } | null>(null);
@@ -79,7 +77,7 @@ export function CardForm({ applicationId, locationId, label, amountCents, contac
       if (!attempt.current) {
         const [givenName, ...rest] = contact.name.split(" ");
         const result = await card.current!.tokenize({
-          ...(amountCents ? { amount: (amountCents / 100).toFixed(2), currencyCode: "USD", intent: "CHARGE" } : { intent: "STORE" }),
+          intent: "STORE",
           customerInitiated: true,
           sellerKeyedIn: false,
           billingContact: { givenName, familyName: rest.join(" "), ...(contact.email ? { email: contact.email } : {}), countryCode: "US" },
@@ -90,7 +88,7 @@ export function CardForm({ applicationId, locationId, label, amountCents, contac
       try {
         await submit(attempt.current);
       } catch (e) {
-        const unclear = e instanceof RequestError && ["offline", "server_error", "unknown", "payment_processing"].includes(e.code);
+        const unclear = e instanceof RequestError && ["offline", "server_error", "unknown"].includes(e.code);
         if (!unclear) attempt.current = null;
         throw e;
       }

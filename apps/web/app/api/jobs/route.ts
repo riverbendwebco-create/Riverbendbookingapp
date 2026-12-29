@@ -4,7 +4,6 @@ import { syncAllSubscriptions } from "@/lib/server/billing";
 import { sendReminders } from "@/lib/server/bookings";
 import { config } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
-import { refreshAllSellers } from "@/lib/server/payments";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
@@ -16,7 +15,6 @@ export const POST = api({ access: "public" }, async ({ s, request }) => {
   const daily = now.getUTCHours() === 9 && now.getUTCMinutes() < 10;
   return {
     reminders: await sendReminders(s),
-    tokensRefreshed: await refreshAllSellers(s),
     subscriptionsSynced: daily ? await syncAllSubscriptions(s) : 0,
   };
 });

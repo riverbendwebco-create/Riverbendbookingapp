@@ -25,8 +25,8 @@ export default async function SupportPreview({ params }: { params: Promise<{ id:
       <Link href="/admin" className="underline underline-offset-4">All businesses</Link>
       <div className="mt-4"><PageTitle title={d.business.businessName}>{[d.business.city, d.business.state].filter(Boolean).join(", ")} <a className="underline" href={`/book/${d.business.slug}`}>/book/{d.business.slug}</a></PageTitle></div>
       <Notice>Support preview. You can look, but not change anything. Customer contact details are hidden.</Notice>
-      <dl className="my-8 grid gap-4 sm:grid-cols-4">
-        {([["Subscription", bill.status.replace("_", " ")], ["Trial ends", formatWhen(bill.trialEndsAt, tenant.timezone)], ["Online booking", d.business.bookingOpen ? "On" : "Off"], ["Square", d.business.squareConnected ? "Connected" : "Not connected"]] as const).map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="text-lg font-bold first-letter:uppercase">{v}</dd></div>)}
+      <dl className="my-8 grid gap-4 sm:grid-cols-3">
+        {([["Subscription", bill.status.replace("_", " ")], ["Trial ends", formatWhen(bill.trialEndsAt, tenant.timezone)], ["Online booking", d.business.bookingOpen ? "On" : "Off"]] as const).map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="text-lg font-bold first-letter:uppercase">{v}</dd></div>)}
       </dl>
       <div className="grid gap-10 md:grid-cols-2">
         <section><h2 className="mb-2 text-xl font-bold">Services</h2><ul className="divide-y divide-line border-y border-line">{d.services.map((x) => <li key={x.id} className="flex justify-between gap-4 py-2"><span>{x.name}{!x.isActive && " (hidden)"}</span><span>{formatMoney(x.priceCents)}, {formatDuration(x.durationMins)}</span></li>)}</ul></section>

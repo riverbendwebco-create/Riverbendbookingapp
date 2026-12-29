@@ -28,11 +28,6 @@ export const config = {
     if (!Number.isInteger(days) || days < 0) throw new NotConfiguredError("RIVBEND_TRIAL_DAYS must be a whole number.");
     return days;
   },
-  get tokenEncryptionKey() {
-    const key = Buffer.from(need("TOKEN_ENCRYPTION_KEY"), "base64");
-    if (key.length !== 32) throw new NotConfiguredError("TOKEN_ENCRYPTION_KEY must be 32 bytes, base64 encoded.");
-    return key;
-  },
   /** Never true for a live server, or when APP_ENV is missing. */
   get isTestServer() {
     return ["development", "staging", "test"].includes(process.env.APP_ENV ?? "");
@@ -55,9 +50,6 @@ export const config = {
     get applicationId() {
       return need("SQUARE_APPLICATION_ID");
     },
-    get applicationSecret() {
-      return need("SQUARE_APPLICATION_SECRET");
-    },
     get accessToken() {
       return need("SQUARE_ACCESS_TOKEN");
     },
@@ -71,7 +63,7 @@ export const config = {
       return need("SQUARE_WEBHOOK_SIGNATURE_KEY");
     },
     get configured() {
-      return Boolean(process.env.SQUARE_APPLICATION_ID && process.env.SQUARE_APPLICATION_SECRET && process.env.TOKEN_ENCRYPTION_KEY);
+      return ["SQUARE_APPLICATION_ID", "SQUARE_ACCESS_TOKEN", "SQUARE_LOCATION_ID", "SQUARE_SUBSCRIPTION_PLAN_VARIATION_ID"].every((name) => process.env[name]);
     },
   },
 };

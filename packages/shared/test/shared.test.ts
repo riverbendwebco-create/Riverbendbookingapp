@@ -28,11 +28,6 @@ describe("input validation", () => {
     expect(slugSchema.safeParse("main-street-barber").success).toBe(true);
     for (const bad of ["Main", "a--b", "-ab", "a/b", "ab"]) expect(slugSchema.safeParse(bad).success).toBe(false);
   });
-  it("rejects a deposit above the price", () => {
-    const base = { name: "Cut", priceCents: 3000, durationMins: 30 };
-    expect(serviceInputSchema.safeParse({ ...base, depositCents: 3000 }).success).toBe(true);
-    expect(serviceInputSchema.safeParse({ ...base, depositCents: 3001 }).success).toBe(false);
-  });
 });
 
 describe("phone numbers", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountDue, getSlots, isBookingOpen, slugify, type Interval, type SlotQuery, type StaffAvailability } from "../src";
+import { getSlots, isBookingOpen, slugify, type Interval, type SlotQuery, type StaffAvailability } from "../src";
 
 const TZ = "America/Chicago";
 const TUESDAY = "2027-01-12"; // UTC-6
@@ -67,15 +67,6 @@ describe("policy", () => {
     expect(isBookingOpen({ ...tenant, squareSubscriptionId: "s" }, 5, now)).toBe(true);
     expect(isBookingOpen({ ...tenant, subscriptionStatus: "past_due" }, 14, now)).toBe(false);
     expect(isBookingOpen({ ...tenant, subscriptionStatus: "canceled" }, 14, now)).toBe(false);
-  });
-  it("works out what to charge", () => {
-    const price = { priceCents: 2000, depositCents: 2500 };
-    const shop = { requireDeposit: true, canTakePayments: true };
-    expect(amountDue("deposit", price, shop)).toBe(2000);
-    expect(amountDue("full", price, shop)).toBe(2000);
-    expect(() => amountDue("none", price, shop)).toThrow();
-    expect(amountDue("none", { priceCents: 2000, depositCents: null }, shop)).toBe(0);
-    expect(amountDue("full", price, { ...shop, canTakePayments: false })).toBe(0);
   });
   it("makes slugs", () => {
     expect(slugify("  Zoë's Hair & Co. ")).toBe("zoes-hair-co");

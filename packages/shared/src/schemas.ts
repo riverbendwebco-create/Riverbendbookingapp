@@ -26,15 +26,10 @@ export const serviceInputSchema = z
     name: z.string().trim().min(1).max(120),
     description: z.string().trim().max(2000).nullish(),
     priceCents: cents,
-    depositCents: cents.nullish(),
     durationMins: z.number().int().min(5).max(1440),
     bufferAfterMins: z.number().int().min(0).max(480).default(0),
     isActive: z.boolean().default(true),
     sortOrder: z.number().int().default(0),
-  })
-  .refine((s) => s.depositCents == null || s.depositCents <= s.priceCents, {
-    path: ["depositCents"],
-    message: "Deposit cannot be more than the price",
   });
 export type ServiceInput = z.infer<typeof serviceInputSchema>;
 
@@ -101,7 +96,6 @@ export const businessInputSchema = z.object({
   timezone: timezoneSchema,
   bookingLeadTimeMins: z.number().int().min(0).max(43_200),
   cancellationWindowHours: z.number().int().min(0).max(720),
-  requireDeposit: z.boolean(),
 });
 export type BusinessInput = z.infer<typeof businessInputSchema>;
 export const businessPatchSchema = businessInputSchema.partial();
@@ -144,9 +138,6 @@ export const onboardingSchema = z.object({
 });
 export type OnboardingInput = z.input<typeof onboardingSchema>;
 
-export const PAYMENT_CHOICES = ["none", "deposit", "full"] as const;
-export type PaymentChoice = (typeof PAYMENT_CHOICES)[number];
-
 export const bookingInputSchema = z.object({
   /** Made by the client, so sending the same request twice books once. */
   bookingId: z.uuid(),
@@ -159,12 +150,11 @@ export const bookingInputSchema = z.object({
   customerEmail: emailSchema.nullish().or(z.literal("").transform(() => null)).transform((v) => v ?? null),
   customerPhone: phoneSchema,
   notes: optionalText(1000),
-  payment: z.enum(PAYMENT_CHOICES).default("none"),
 });
 export type BookingInput = z.infer<typeof bookingInputSchema>;
 
 /** A booking the owner adds by hand, such as a phone call or a walk-in. */
-export const ownerBookingSchema = bookingInputSchema.omit({ payment: true }).extend({
+export const ownerBookingSchema = bookingInputSchema.extend({
   staffId: z.uuid(),
   customerPhone: phoneSchema.nullish().or(z.literal("").transform(() => null)),
 });

@@ -38,8 +38,8 @@ const SERVICES: Record<ServiceKey, typeof services.$inferInsert extends infer S 
   cut: { name: "Classic Haircut", description: "Consultation, cut and neck shave.", priceCents: 3000, durationMins: 30, bufferAfterMins: 5 },
   fade: { name: "Skin Fade", description: "Zero or foil fade, blended and lined up.", priceCents: 3800, durationMins: 45, bufferAfterMins: 5 },
   beard: { name: "Beard Trim & Line-Up", description: "Shape, trim and hot towel.", priceCents: 2000, durationMins: 20, bufferAfterMins: 5 },
-  combo: { name: "Haircut & Beard Combo", description: "Classic haircut plus a full beard trim.", priceCents: 4500, depositCents: 1000, durationMins: 60, bufferAfterMins: 10 },
-  shave: { name: "Hot Towel Shave", description: "Straight-razor shave with hot towels.", priceCents: 4000, depositCents: 1000, durationMins: 45, bufferAfterMins: 10 },
+  combo: { name: "Haircut & Beard Combo", description: "Classic haircut plus a full beard trim.", priceCents: 4500, durationMins: 60, bufferAfterMins: 10 },
+  shave: { name: "Hot Towel Shave", description: "Straight-razor shave with hot towels.", priceCents: 4000, durationMins: 45, bufferAfterMins: 10 },
   kids: { name: "Kids Cut (12 & under)", description: "A patient cut for younger clients.", priceCents: 2200, durationMins: 30, bufferAfterMins: 5 },
 };
 

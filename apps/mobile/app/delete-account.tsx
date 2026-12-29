@@ -31,7 +31,7 @@ export default function DeleteAccount() {
     <Screen>
       <Text className="text-base text-ink">
         {owner
-          ? "This deletes your business, booking page, team and booking history. Upcoming bookings are canceled, and anything customers paid online for them is refunded."
+          ? "This deletes your business, booking page, team and booking history. Upcoming bookings are canceled."
           : "This deletes your account and cancels your upcoming bookings."}
       </Text>
       <Muted>It can't be undone.</Muted>

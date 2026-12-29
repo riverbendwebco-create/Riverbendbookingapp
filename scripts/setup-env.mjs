@@ -8,7 +8,7 @@ const target = path.join(root, ".env.local");
 if (existsSync(target)) {
   console.log(".env.local already exists, so nothing changed.");
 } else {
-  const text = readFileSync(path.join(root, ".env.example"), "utf8").replace(/^(SESSION_SECRET|JOBS_SECRET|TOKEN_ENCRYPTION_KEY)=$/gm, (_, name) => `${name}=${randomBytes(32).toString("base64")}`);
+  const text = readFileSync(path.join(root, ".env.example"), "utf8").replace(/^(SESSION_SECRET|JOBS_SECRET)=$/gm, (_, name) => `${name}=${randomBytes(32).toString("base64")}`);
   writeFileSync(target, text, { mode: 0o600 });
   console.log("Made .env.local with new local secrets.");
 }

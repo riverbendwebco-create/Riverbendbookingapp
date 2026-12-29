@@ -9,16 +9,15 @@ import {
 } from "@rivbend/db";
 import type { BookingInput } from "@rivbend/shared";
 import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
-import { loadTenant } from "./billing";
 import { config } from "./config";
+import { AppError } from "./errors";
 import type { BookingDetails } from "./notify";
-import { loadAppointment, refundBooking } from "./payments";
 import type { Services } from "./services";
 import { sign } from "./signed";
 
 const { appointments, services, staffMembers, tenants, users } = schema;
 
-/** Lets a guest see, cancel or pay for one booking without an account. */
+/** Lets a guest see or cancel one booking without an account. */
 export interface BookingClaims {
   tenantId: string;
   appointmentId: string;
@@ -29,9 +28,12 @@ export async function manageUrl(row: Appointment): Promise<string> {
   return `${config.baseUrl}/booking/${await sign("manage", { tenantId: row.tenantId, appointmentId: row.id }, expires)}`;
 }
 
-export async function payUrl(row: Appointment): Promise<string> {
-  // Outlives the hold a little, so a late visitor sees why instead of a broken link.
-  return `${config.baseUrl}/pay/${await sign("pay", { tenantId: row.tenantId, appointmentId: row.id }, "2h")}`;
+export async function loadAppointment(s: Services, tenantId: string, id: string): Promise<Appointment> {
+  const [row] = await withSystem(s.db, (tx) =>
+    tx.select().from(appointments).where(and(eq(appointments.id, id), eq(appointments.tenantId, tenantId))),
+  );
+  if (!row) throw new AppError(404, "Booking not found.");
+  return row;
 }
 
 export async function bookingDetails(s: Services, row: Appointment): Promise<BookingDetails> {
@@ -73,46 +75,35 @@ export async function book(
   input: BookingInput,
   customerUserId: string | null,
   later: Later,
-): Promise<{ status: "confirmed"; manageUrl: string } | { status: "payment_required"; payUrl: string }> {
+): Promise<{ status: "confirmed"; manageUrl: string }> {
   const row = await createBooking(s.db, tenantId, input, { trialDays: s.trialDays, customerUserId, now: s.now() });
-  if (row.status === "pending_payment") return { status: "payment_required", payUrl: await payUrl(row) };
   later(() => notifyConfirmed(s, row));
   return { status: "confirmed", manageUrl: await manageUrl(row) };
 }
 
 export async function bookByOwner(s: Services, tenantId: string, input: Parameters<typeof createOwnerBooking>[2], later: Later) {
-  const row = await createOwnerBooking(s.db, tenantId, input, s.now());
+  const row = await createOwnerBooking(s.db, tenantId, input);
   if (row.customerEmail) later(() => notifyConfirmed(s, row, { alertTeam: false }));
   return row;
 }
 
-/**
- * Cancels, refunding first: if Square is down the booking stays as it was and
- * trying again is safe, because Square treats the repeat as the same refund.
- */
 export async function cancelBooking(
   s: Services,
   tenantId: string,
   appointmentId: string,
   by: "customer" | "business",
-  options: { refund: boolean },
   later: Later,
-): Promise<{ refundedCents: number }> {
+): Promise<void> {
   const row = await loadAppointment(s, tenantId, appointmentId);
-  if (row.status === "canceled") return { refundedCents: 0 };
+  if (row.status === "canceled") return;
   const check = by === "customer" ? (r: Appointment, t: typeof tenants.$inferSelect) => assertCustomerCanCancel(r, t, s.now()) : undefined;
-  check?.(row, await loadTenant(s, tenantId));
-
-  const refundable = options.refund && ["confirmed", "pending_payment"].includes(row.status);
-  const refundedCents = refundable ? await refundBooking(s, row, by === "customer" ? "Canceled by customer" : "Canceled by business") : 0;
   const { appointment, changed } = await setBookingStatus(s.db, tenantId, appointmentId, "canceled", check);
   if (changed && row.status === "confirmed") {
     later(async () => {
       const details = await bookingDetails(s, appointment);
-      await s.notify.canceled(details, by, refundedCents, by === "customer" ? await teamTokens(s, details) : await customerTokens(s, appointment));
+      await s.notify.canceled(details, by, by === "customer" ? await teamTokens(s, details) : await customerTokens(s, appointment));
     });
   }
-  return { refundedCents };
 }
 
 /** Sends due reminders. Each is claimed before sending, so none goes out twice. */

@@ -23,13 +23,13 @@
 - [ ] iPhone and iPad screenshots. The app supports tablets, so iPad is reviewed too
 - [ ] Review notes, ready to paste:
 
-> Rivbend books in-person appointments at local businesses, such as haircuts. Payments in the app are for those real-world services, so they use Square rather than In-App Purchase (guideline 3.1.3(e)). Business owners can sign in to manage their own calendar. The app does not sell or mention any subscription. To delete an account: Account > Delete account.
+> Rivbend books in-person appointments at local businesses, such as haircuts. Customers pay the business in person, so the app takes no payments. Business owners can sign in to manage their own calendar. The app does not sell or mention any subscription. To delete an account: Account > Delete account.
 
 How the [review guidelines](https://developer.apple.com/app-store/review/guidelines/) are covered:
 
 | Rule | In the app |
 | --- | --- |
-| 3.1.3(e) real-world services use outside payment | Square's payment page |
+| Payments | None in the app. Customers pay in person |
 | 3.1.3(f) no selling the web product in the app | No price, plan, trial or billing text in the app |
 | 4.8 login options | Customers use a texted code. Owners use email or Sign in with Apple |
 | 5.1.1(v) account deletion, no forced sign-in | Delete in the app. **Risk:** the app asks for a phone number before showing anything, and Apple can reject that. If it does, let people look around first and ask when they book |

@@ -17,7 +17,7 @@ Reviewed by Claude, who also wrote the code. Get an outside review before launch
 | One business reaching another | Blocked twice: by the API, and by PostgreSQL row-level security | Automated tests: another owner gets "not found" for services, staff, invites and bookings |
 | Signed-out access | Every private API route answers 401 | A test calls every route, including ones added later |
 | Staff acting as owner | Refused on every owner route. Staff see only their own bookings | Automated tests |
-| Square OAuth tokens | AES-256-GCM, tied to one business and one purpose. Never sent to a browser or the app | Automated tests and code review |
+| Customer cards | Never asked for. Customers pay at the shop, and no business connects a Square account, so no tokens are stored | Code removed December 28, 2026 |
 | Double booking | Locks plus a database constraint | 20 people booking one slot at once: one succeeds |
 | Webhooks | Signature checked, repeats ignored, and subscription status re-read from Square rather than trusted | Tests with a stand-in for Square |
 | Phone sign-in | Codes last 10 minutes, work once and stop after 5 wrong tries. Only a keyed hash is stored. Phone accounts can never be an owner or staff account, which the database enforces. **While texts are off, the test site shows the code on screen, so anyone can sign in as any phone number there. Never put real customers on it.** A live server refuses instead | Tests |
@@ -35,5 +35,4 @@ Reviewed by Claude, who also wrote the code. Get an outside review before launch
 3. **Signing out does not cancel a stolen token.** It lasts 30 days unless the password changes.
 4. **Email addresses are not verified at sign-up.** Accounts are never matched by email, so this does not expose bookings.
 5. **Webhook records are kept forever.** Decide how long to keep them.
-6. **Changing `TOKEN_ENCRYPTION_KEY` disconnects every business from Square.** Add key rotation before launch.
 7. **The privacy page is a draft.** It needs a lawyer.

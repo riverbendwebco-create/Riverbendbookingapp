@@ -27,17 +27,15 @@ services:
         fromDatabase: { name: rivbend-staging-db, property: connectionString }
       - { key: SESSION_SECRET, generateValue: true }
       - { key: JOBS_SECRET, generateValue: true }
-      # 32 random bytes. If this changes, every business must reconnect Square.
-      - { key: TOKEN_ENCRYPTION_KEY, generateValue: true }
       # Password for the sample logins. Read it in Render under Environment.
       - { key: SEED_PASSWORD, generateValue: true }
       - { key: APPLE_BUNDLE_ID, value: com.riverbendwebco.rivbend.staging }
       - { key: ANDROID_PACKAGE_NAME, value: com.riverbendwebco.rivbend.staging }
       # Add these in Render under Environment when you have them. Render keeps values that aren't in this file.
-      # Square SANDBOX only: SQUARE_APPLICATION_ID, SQUARE_APPLICATION_SECRET, SQUARE_ACCESS_TOKEN,
+      # Square SANDBOX only: SQUARE_APPLICATION_ID, SQUARE_ACCESS_TOKEN,
       #   SQUARE_LOCATION_ID, SQUARE_SUBSCRIPTION_PLAN_VARIATION_ID, SQUARE_WEBHOOK_SIGNATURE_KEY
       # Email: RESEND_API_KEY, EMAIL_FROM
       # Phone app: EXPO_ACCESS_TOKEN, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, ANDROID_SHA256_CERT_FINGERPRINT
 
-  # No scheduler here, because Render has no free one. Reminders, Square token refresh and the
+  # No scheduler here, because Render has no free one. Reminders and the
   # daily subscription check only run when scripts/run-jobs.mjs is run by hand or on a schedule.

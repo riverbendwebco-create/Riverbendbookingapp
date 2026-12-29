@@ -15,21 +15,8 @@ export interface InvoiceSnapshot {
   dueDate: string | null;
   publicUrl: string | null;
 }
-export interface SellerTokens {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: Date;
-  merchantId: string;
-}
-export interface PaymentSnapshot {
-  id: string;
-  status: string;
-  amountCents: number;
-}
-
-/** Everything Rivbend asks of Square. Tests swap in a fake. */
+/** Everything Rivbend asks of Square, all for its own $25/month subscriptions. Tests swap in a fake. */
 export interface SquareGateway {
-  // Rivbend's own account: the $25/month subscriptions.
   createCustomer(input: { tenantId: string; email: string; name: string; businessName: string }): Promise<string>;
   createCard(input: { customerId: string; sourceId: string; attemptId: string }): Promise<string>;
   createSubscription(input: { customerId: string; cardId: string; startDate: string | null; attemptId: string }): Promise<string>;
@@ -37,17 +24,6 @@ export interface SquareGateway {
   getInvoice(id: string): Promise<InvoiceSnapshot>;
   setSubscriptionCard(subscriptionId: string, cardId: string): Promise<void>;
   cancelSubscription(subscriptionId: string): Promise<void>;
-  // Businesses' own accounts, through OAuth.
-  authorizeUrl(state: string): string;
-  exchangeCode(code: string): Promise<SellerTokens>;
-  refreshTokens(refreshToken: string): Promise<SellerTokens>;
-  revoke(accessToken: string): Promise<void>;
-  mainLocationId(accessToken: string): Promise<string>;
-  charge(
-    accessToken: string,
-    input: { sourceId: string; attemptId: string; amountCents: number; locationId: string; appointmentId: string; email: string | null; note: string },
-  ): Promise<PaymentSnapshot>;
-  refund(accessToken: string, input: { paymentId: string; amountCents: number; key: string; reason: string }): Promise<void>;
 }
 
 /** The bank said no. Nothing was charged. */
@@ -83,8 +59,6 @@ function must<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
-export const OAUTH_SCOPES = ["MERCHANT_PROFILE_READ", "PAYMENTS_READ", "PAYMENTS_WRITE"];
-
 /**
  * Sandbox only. The base URL is fixed here rather than read from a setting, so
  * live payments cannot be switched on by an environment variable. Changing it
@@ -92,24 +66,7 @@ export const OAUTH_SCOPES = ["MERCHANT_PROFILE_READ", "PAYMENTS_READ", "PAYMENTS
  */
 export function createSquareGateway(overrides: { fetch?: typeof fetch } = {}): SquareGateway {
   const baseUrl = SquareEnvironment.Sandbox;
-  const client = (token?: string) =>
-    new SquareClient({ token: token ?? "", environment: baseUrl, timeoutInSeconds: 20, maxRetries: 2, ...overrides });
-  const platform = () => client(config.square.accessToken);
-
-  const tokens = async (grant: { grantType: string; code?: string; refreshToken?: string }): Promise<SellerTokens> => {
-    const r = await client().oAuth.obtainToken({
-      clientId: config.square.applicationId,
-      clientSecret: config.square.applicationSecret,
-      ...grant,
-      ...(grant.code ? { redirectUri: `${config.baseUrl}/api/square/oauth/callback` } : {}),
-    });
-    return {
-      accessToken: must(r.accessToken, "an access token"),
-      refreshToken: must(r.refreshToken ?? grant.refreshToken, "a refresh token"),
-      expiresAt: new Date(must(r.expiresAt, "a token expiry")),
-      merchantId: must(r.merchantId, "a merchant ID"),
-    };
-  };
+  const platform = () => new SquareClient({ token: config.square.accessToken, environment: baseUrl, timeoutInSeconds: 20, maxRetries: 2, ...overrides });
 
   return {
     async createCustomer({ tenantId, email, name, businessName }) {
@@ -168,51 +125,6 @@ export function createSquareGateway(overrides: { fetch?: typeof fetch } = {}): S
     },
     async cancelSubscription(subscriptionId) {
       await platform().subscriptions.cancel({ subscriptionId });
-    },
-    authorizeUrl(state) {
-      const url = new URL("/oauth2/authorize", baseUrl);
-      url.searchParams.set("client_id", config.square.applicationId);
-      url.searchParams.set("scope", OAUTH_SCOPES.join(" "));
-      url.searchParams.set("state", state);
-      url.searchParams.set("redirect_uri", `${config.baseUrl}/api/square/oauth/callback`);
-      return url.href;
-    },
-    exchangeCode: (code) => tokens({ grantType: "authorization_code", code }),
-    refreshTokens: (refreshToken) => tokens({ grantType: "refresh_token", refreshToken }),
-    async revoke(accessToken) {
-      await client().oAuth.revokeToken(
-        { clientId: config.square.applicationId, accessToken },
-        { headers: { Authorization: `Client ${config.square.applicationSecret}` } },
-      );
-    },
-    async mainLocationId(accessToken) {
-      const r = await client(accessToken).locations.get({ locationId: "main" });
-      return must(r.location?.id, "a location ID");
-    },
-    charge: (accessToken, input) =>
-      cardErrors(async () => {
-        const { payment } = await client(accessToken).payments.create({
-          sourceId: input.sourceId,
-          idempotencyKey: input.attemptId,
-          amountMoney: { amount: BigInt(input.amountCents), currency: "USD" },
-          locationId: input.locationId,
-          referenceId: input.appointmentId,
-          note: input.note.slice(0, 500),
-          ...(input.email ? { buyerEmailAddress: input.email } : {}),
-        });
-        return {
-          id: must(payment?.id, "a payment ID"),
-          status: must(payment?.status, "a payment status"),
-          amountCents: Number(must(payment?.amountMoney?.amount, "a payment amount")),
-        };
-      }),
-    async refund(accessToken, { paymentId, amountCents, key, reason }) {
-      await client(accessToken).refunds.refundPayment({
-        idempotencyKey: key,
-        paymentId,
-        amountMoney: { amount: BigInt(amountCents), currency: "USD" },
-        reason,
-      });
     },
   };
 }

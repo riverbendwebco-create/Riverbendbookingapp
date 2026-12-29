@@ -1,19 +1,18 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { formatDuration, formatMoney, formatPhone, formatWhen, startOfMonth, utcToLocal, type CalendarDay, type PaymentChoice } from "@rivbend/shared";
+import { formatDuration, formatMoney, formatPhone, formatWhen, startOfMonth, utcToLocal, type CalendarDay } from "@rivbend/shared";
 import { randomUUID } from "expo-crypto";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Linking, Pressable, Text, View } from "react-native";
 import { PhoneGate, RoundButton } from "@/components/phone-gate";
 import { Tile } from "@/components/tile";
-import { Button, Choice, Field, Link, List, Muted, Notice, Screen, Title, Waiting } from "@/components/ui";
+import { Button, Field, Link, Muted, Notice, Screen, Title, Waiting } from "@/components/ui";
 import { WhenPicker } from "@/components/when-picker";
 import { api, ApiError, messageOf } from "@/lib/api";
 import { registerForPush } from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { useColors } from "@/lib/theme";
-import type { MyBooking, PublicBusiness } from "@/lib/types";
+import type { PublicBusiness } from "@/lib/types";
 import { useAction, useLoad } from "@/lib/use-load";
 
 type Step = "service" | "who" | "time" | "confirm";
@@ -53,14 +52,12 @@ function Flow({ b }: { b: PublicBusiness }) {
   const [taken, setTaken] = useState(false);
   const [date, setDate] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
-  const [payment, setPayment] = useState<PaymentChoice>("none");
   const [name, setName] = useState(me?.fullName ?? "");
   const [email, setEmail] = useState(me?.email ?? "");
   const [phone, setPhone] = useState(me?.phone ?? "");
   const [notes, setNotes] = useState("");
   const [more, setMore] = useState(false);
-  const [done, setDone] = useState<"booked" | "paying" | null>(null);
-  const [payLink, setPayLink] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
   // The same id is sent again on a retry, so a lost reply never books twice.
   const bookingId = useRef("");
   const asked = useRef(0);
@@ -70,7 +67,6 @@ function Flow({ b }: { b: PublicBusiness }) {
   const offer = service?.staff.find((p) => p.id === staffId);
   const person = offer && b.staff.find((p) => p.id === offer.id);
   const price = offer?.priceCents ?? (service ? Math.min(...service.staff.map((p) => p.priceCents)) : 0);
-  const deposit = Math.min(service?.depositCents ?? 0, price);
   const steps: Step[] = service?.staff.length === 1 ? ["service", "time", "confirm"] : ["service", "who", "time", "confirm"];
   const go = (next: Step) => setPath((p) => [...p, next]);
   const inside = path.length > 1 && !done;
@@ -107,29 +103,20 @@ function Flow({ b }: { b: PublicBusiness }) {
     const next = b.services.find((s) => s.id === id)!;
     setServiceId(id);
     clearTime();
-    setPayment(b.depositRequired && next.depositCents ? "deposit" : "none");
     setStaffId(next.staff.length === 1 ? next.staff[0]!.id : null);
     go(next.staff.length === 1 ? "time" : "who");
   };
   const chooseStaff = (id: string) => { if (id !== staffId) { setStaffId(id); clearTime(); } go("time"); };
 
-  /** The payment page lives on the web, so ask Rivbend what happened after it closes. */
-  const pay = async (payUrl: string) => {
-    await WebBrowser.openBrowserAsync(payUrl);
-    const { bookings } = await api<{ bookings: MyBooking[] }>("/users/me/bookings");
-    setDone(bookings.some((x) => x.id === bookingId.current && x.status === "confirmed") ? "booked" : "paying");
-  };
   const submit = () =>
     run(async () => {
       bookingId.current ||= randomUUID();
       try {
-        const result = await api<{ payUrl?: string }>(`/public/businesses/${b.slug}/bookings`, "POST", {
+        await api(`/public/businesses/${b.slug}/bookings`, "POST", {
           bookingId: bookingId.current, serviceId, staffId: staffId === "any" ? null : staffId, start,
-          customerName: name, customerEmail: email, customerPhone: phone, notes, payment,
+          customerName: name, customerEmail: email, customerPhone: phone, notes,
         });
-        setPayLink(result.payUrl ?? null);
-        if (result.payUrl) await pay(result.payUrl);
-        else setDone("booked");
+        setDone(true);
         if (!me?.fullName) void refreshMe().catch(() => {});
         void registerForPush(true);
       } catch (e) {
@@ -154,13 +141,10 @@ function Flow({ b }: { b: PublicBusiness }) {
     return (
       <Screen top>
         {header}
-        <Ionicons name={done === "booked" ? "checkmark-circle" : "time"} size={88} color={colors.brand} />
-        <Title>{done === "booked" ? "You're booked" : "Your time isn't booked yet"}</Title>
+        <Ionicons name={"checkmark-circle"} size={88} color={colors.brand} />
+        <Title>You're booked</Title>
         <View><Text className="text-2xl font-bold text-ink">{formatWhen(start!, b.timezone)}</Text><Text className="text-lg text-ink">{service!.name}{person ? ` with ${person.displayName}` : ""}</Text></View>
-        {done === "paying" && <Muted>We're holding it for a few minutes while you pay.</Muted>}
-        {error && <Notice kind="error">{error}</Notice>}
-        {done === "paying" && <Button title="Go to payment" busy={busy} onPress={() => run(() => pay(payLink!))} />}
-        {done === "booked" && <Button title="See my bookings" onPress={() => { if (router.canDismiss()) router.dismissAll(); router.navigate("/bookings"); }} />}
+        <Button title="See my bookings" onPress={() => { if (router.canDismiss()) router.dismissAll(); router.navigate("/bookings"); }} />
       </Screen>
     );
   }
@@ -201,7 +185,6 @@ function Flow({ b }: { b: PublicBusiness }) {
     );
   }
   if (step === "confirm" && service && start) {
-    const pick = (choice: PaymentChoice) => { bookingId.current = ""; setPayment(choice); };
     return page(
       <>
         <View className="gap-1 border-y border-line py-5">
@@ -216,17 +199,10 @@ function Flow({ b }: { b: PublicBusiness }) {
         <Field label="Email for a confirmation (optional)" value={email} onChangeText={edit(setEmail)} autoComplete="email" textContentType="emailAddress" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
         <Field label="Anything they should know? (optional)" value={notes} onChangeText={edit(setNotes)} multiline maxLength={1000} />
         </>}
-        {b.takesPayments && price > 0 && (
-          <List>
-            {!(b.depositRequired && deposit > 0) && <Choice title="Pay at the appointment" selected={payment === "none"} onPress={() => pick("none")} />}
-            {deposit > 0 && deposit < price && <Choice title="Pay a deposit now" right={formatMoney(deposit)} selected={payment === "deposit"} onPress={() => pick("deposit")} />}
-            <Choice title="Pay in full now" right={formatMoney(price)} selected={payment === "full"} onPress={() => pick("full")} />
-          </List>
-        )}
-        <Muted>{b.cancellationWindowHours > 0 ? `You can cancel up to ${b.cancellationWindowHours} hours before.` : "You can cancel until it starts."}</Muted>
+        <Muted>Pay at the shop. {b.cancellationWindowHours > 0 ? `You can cancel up to ${b.cancellationWindowHours} hours before.` : "You can cancel until it starts."}</Muted>
         {error && <Notice kind="error">{error}</Notice>}
       </>,
-      <Button title={payment === "none" ? "Book it" : "Continue to payment"} busy={busy} disabled={!name.trim() || !phone.trim()} onPress={submit} />,
+      <Button title={"Book it"} busy={busy} disabled={!name.trim() || !phone.trim()} onPress={submit} />,
     );
   }
   return page(

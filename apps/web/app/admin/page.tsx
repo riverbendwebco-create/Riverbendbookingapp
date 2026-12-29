@@ -21,14 +21,13 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       </form>
       <div className="overflow-x-auto">
         <table className="w-full min-w-3xl text-left">
-          <thead><tr className="border-b border-ink">{["Business", "Owner", "Status", "Square", "New bookings, 30 days", "Joined"].map((h) => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead>
+          <thead><tr className="border-b border-ink">{["Business", "Owner", "Status", "New bookings, 30 days", "Joined"].map((h) => <th key={h} className="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead>
           <tbody>
             {o.businesses.map((b) => (
               <tr key={b.id} className="border-b border-line align-top">
                 <td className="py-3 pr-4"><Link className="font-bold underline underline-offset-4" href={`/admin/businesses/${b.id}`}>{b.businessName}</Link></td>
                 <td className="py-3 pr-4">{b.ownerName}<span className="block text-sm text-muted">{b.ownerEmail}</span></td>
                 <td className="py-3 pr-4">{STATUS[b.status]}</td>
-                <td className="py-3 pr-4">{b.squareConnected ? "Connected" : "No"}</td>
                 <td className="py-3 pr-4 tabular-nums">{b.bookings30d}</td>
                 <td className="py-3">{b.createdAt.toLocaleDateString("en-US", { timeZone: "America/Chicago", dateStyle: "medium" })}</td>
               </tr>

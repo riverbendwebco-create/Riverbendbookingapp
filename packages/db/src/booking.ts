@@ -1,12 +1,9 @@
 import {
   addDays,
-  amountDue,
   BOOKING_HORIZON_DAYS,
-  DepositRequiredError,
   getSlots,
   isBookingOpen,
   localToUtc,
-  PAYMENT_HOLD_MINS,
   utcToLocal,
   type AppointmentStatus,
   type BookingInput,
@@ -32,7 +29,6 @@ export type BookingErrorCode =
   | "slot_taken"
   | "not_bookable"
   | "booking_paused"
-  | "deposit_required"
   | "not_found"
   | "not_allowed";
 
@@ -48,9 +44,6 @@ export class BookingError extends Error {
 
 const SLOT_TAKEN = "That time was just taken. Please choose another.";
 const plusMins = (d: Date, mins: number) => new Date(d.getTime() + mins * 60_000);
-
-export const canTakePayments = (t: Tenant) =>
-  Boolean(t.squareMerchantId && t.squareLocationId && t.squareAccessTokenEncrypted);
 
 /** PostgreSQL error code, whether or not Drizzle wrapped the error. */
 export function pgErrorCode(error: unknown): string | undefined {
@@ -93,7 +86,6 @@ async function getProviders(tx: Tx, serviceId: string, staffId: string | null) {
   return rows.map(({ staff, service, offer }) => ({
     id: staff.id,
     priceCents: offer.customPriceCents ?? service.priceCents,
-    depositCents: service.depositCents,
     durationMins: offer.customDurationMins ?? service.durationMins,
     bufferAfterMins: service.bufferAfterMins,
   }));
@@ -183,8 +175,7 @@ export interface CreateBookingOptions {
 }
 
 /**
- * Books a slot for a customer. If they are paying online the booking comes back
- * as pending_payment and holds the slot for PAYMENT_HOLD_MINS.
+ * Books a slot for a customer, who pays at the shop.
  *
  * Every person who could take the booking is locked first, so requests for the
  * same person queue up and each one sees the booking made before it. The
@@ -222,20 +213,8 @@ export function createBooking(
       const chosenId = await leastBusy(tx, slot.staffIds, tenant.timezone, date);
       const provider = found.find((p) => p.id === chosenId)!;
 
-      let due: number;
-      try {
-        due = amountDue(input.payment, provider, {
-          requireDeposit: tenant.requireDeposit,
-          canTakePayments: canTakePayments(tenant),
-        });
-      } catch (error) {
-        if (error instanceof DepositRequiredError) throw new BookingError("deposit_required", error.message);
-        throw error;
-      }
-
       const end = plusMins(input.start, provider.durationMins);
       const blockedUntil = plusMins(end, provider.bufferAfterMins);
-      await releaseExpiredHolds(tx, provider.id, now);
       return insertBooking(tx, {
         id: input.bookingId,
         tenantId,
@@ -250,9 +229,6 @@ export function createBooking(
         endDatetime: end,
         blockedUntil,
         priceCents: provider.priceCents,
-        amountDueCents: due,
-        status: due > 0 ? "pending_payment" : "confirmed",
-        holdExpiresAt: due > 0 ? plusMins(now, PAYMENT_HOLD_MINS) : null,
       });
     }),
   );
@@ -262,12 +238,11 @@ export function createBooking(
 export function createOwnerBooking(
   db: Database,
   tenantId: string,
-  input: Omit<BookingInput, "payment" | "customerEmail" | "customerPhone" | "staffId"> & {
+  input: Omit<BookingInput, "customerEmail" | "customerPhone" | "staffId"> & {
     staffId: string;
     customerEmail?: string | null;
     customerPhone?: string | null;
   },
-  now = new Date(),
 ): Promise<Appointment> {
   return slotErrors(() =>
     withTenant(db, tenantId, async (tx) => {
@@ -276,7 +251,6 @@ export function createOwnerBooking(
       await lockStaff(tx, [provider.id]);
       const repeat = await findRepeat(tx, input);
       if (repeat) return repeat;
-      await releaseExpiredHolds(tx, provider.id, now);
       const end = plusMins(input.start, provider.durationMins);
       return insertBooking(tx, {
         id: input.bookingId,
@@ -317,7 +291,7 @@ async function findRepeat(
     row.serviceId === input.serviceId &&
     row.startDatetime.getTime() === input.start.getTime() &&
     row.customerName === input.customerName &&
-    ["confirmed", "pending_payment"].includes(row.status);
+    row.status === "confirmed";
   if (!same) throw new BookingError("slot_taken", SLOT_TAKEN);
   return row;
 }
@@ -348,56 +322,13 @@ async function leastBusy(tx: Tx, staffIds: string[], timeZone: string, date: Loc
   return staffIds.reduce((best, id) => (count(id) < count(best) ? id : best));
 }
 
-async function releaseExpiredHolds(tx: Tx, staffId: string, now: Date): Promise<void> {
-  await tx
-    .update(appointments)
-    .set({ status: "canceled", holdExpiresAt: null })
-    .where(
-      and(
-        eq(appointments.staffId, staffId),
-        eq(appointments.status, "pending_payment"),
-        lt(appointments.holdExpiresAt, now),
-      ),
-    );
-}
-
-export type PaymentOutcome = "confirmed" | "already_recorded" | "refund";
-
-/**
- * Records a completed Square payment. "refund" means the slot is gone or the
- * booking was already paid by another payment, so this one must be returned.
- * Safe to call more than once for the same payment.
- */
-export function recordPayment(
-  db: Database,
-  tenantId: string,
-  appointmentId: string,
-  payment: { id: string; amountCents: number },
-): Promise<{ outcome: PaymentOutcome; appointment: Appointment }> {
-  return withTenant(db, tenantId, async (tx) => {
-    const [row] = await tx.select().from(appointments).where(eq(appointments.id, appointmentId)).for("update");
-    if (!row) throw new BookingError("not_found", "Booking not found.");
-    if (row.squarePaymentId === payment.id) return { outcome: "already_recorded", appointment: row };
-    if (row.status !== "pending_payment" || payment.amountCents < row.amountDueCents) {
-      return { outcome: "refund", appointment: row };
-    }
-    const [updated] = await tx
-      .update(appointments)
-      .set({ status: "confirmed", holdExpiresAt: null, squarePaymentId: payment.id, depositPaidCents: payment.amountCents })
-      .where(eq(appointments.id, appointmentId))
-      .returning();
-    return { outcome: "confirmed", appointment: updated! };
-  });
-}
-
 const ALLOWED: Partial<Record<AppointmentStatus, AppointmentStatus[]>> = {
-  pending_payment: ["canceled"],
   confirmed: ["completed", "no_show", "canceled"],
   completed: ["no_show"],
   no_show: ["completed"],
 };
 
-/** Changes a booking's status. Any refund is the caller's job. */
+/** Changes a booking's status. */
 export function setBookingStatus(
   db: Database,
   tenantId: string,

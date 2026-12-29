@@ -15,7 +15,7 @@ export interface BookingDetails {
 export interface Notifier {
   /** `team` is null when the business made the booking itself and needs no alert. */
   confirmed(d: BookingDetails, team: string[] | null, customerTokens: string[]): Promise<void>;
-  canceled(d: BookingDetails, by: "customer" | "business", refundedCents: number, tokens: string[]): Promise<void>;
+  canceled(d: BookingDetails, by: "customer" | "business", tokens: string[]): Promise<void>;
   reminder(d: BookingDetails, hours: 24 | 2, tokens: string[]): Promise<void>;
   email(message: Email): Promise<void>;
   text(to: string, body: string): Promise<void>;
@@ -130,8 +130,6 @@ export function createNotifier(
     text: send.text,
     async confirmed(d, team, customerTokens) {
       const { appointment: a, tenant: t } = d;
-      const paid = a.depositPaidCents > 0;
-      const balance = a.priceCents - a.depositPaidCents;
       await all(
         toCustomer(d, {
           subject: `Booked: ${d.service.name} at ${t.businessName}`,
@@ -139,7 +137,7 @@ export function createNotifier(
             `Hi ${a.customerName}, you're booked at ${t.businessName}.`,
             `${what(d)}, ${when(d)}`,
             ...(place(t) ? [place(t)] : []),
-            paid ? `Paid online: ${formatMoney(a.depositPaidCents)}. ${balance > 0 ? `Due at the appointment: ${formatMoney(balance)}.` : ""}`.trim() : `Due at the appointment: ${formatMoney(a.priceCents)}.`,
+            `Price: ${formatMoney(a.priceCents)}, paid at the shop.`,
           ],
           button: { label: "View or cancel booking", url: d.manageUrl },
           ics: buildIcs(d, place(t)),
@@ -153,7 +151,6 @@ export function createNotifier(
                   `${a.customerName} booked ${what(d)}, ${when(d)}.`,
                   [a.customerPhone, a.customerEmail].filter(Boolean).join(", "),
                   ...(a.notes ? [`Note: ${a.notes}`] : []),
-                  ...(paid ? [`Paid online: ${formatMoney(a.depositPaidCents)}`] : []),
                 ],
               }),
             ]
@@ -161,8 +158,7 @@ export function createNotifier(
         send.push(customerTokens, { title: "You're booked", body: `${what(d)}, ${when(d)}`, data: data(d) }),
       );
     },
-    async canceled(d, by, refundedCents, tokens) {
-      const refund = refundedCents > 0 ? [`${formatMoney(refundedCents)} is being refunded to the card used.`] : [];
+    async canceled(d, by, tokens) {
       const push = { title: "Booking canceled", body: `${what(d)}, ${when(d)}`, data: data(d) };
       await all(
         toCustomer(d, {
@@ -170,11 +166,10 @@ export function createNotifier(
           lines: [
             by === "business" ? `${d.tenant.businessName} canceled your booking.` : "Your booking is canceled.",
             `${what(d)}, ${when(d)}`,
-            ...refund,
           ],
         }),
         ...(by === "customer"
-          ? [toShop(d, { subject: `Canceled: ${d.appointment.customerName}, ${when(d)}`, lines: [`${d.appointment.customerName} canceled ${what(d)}, ${when(d)}.`, ...refund] })]
+          ? [toShop(d, { subject: `Canceled: ${d.appointment.customerName}, ${when(d)}`, lines: [`${d.appointment.customerName} canceled ${what(d)}, ${when(d)}.`] })]
           : []),
         send.push(tokens, by === "customer" ? { ...push, body: `${d.appointment.customerName}: ${push.body}` } : push),
       );

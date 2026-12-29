@@ -29,9 +29,7 @@ export interface BusinessProfile {
 }
 export interface PublicBusiness extends BusinessProfile {
   bookingOpen: boolean;
-  takesPayments: boolean;
-  depositRequired: boolean;
-  services: { id: string; name: string; description: string | null; priceCents: number; depositCents: number | null; durationMins: number; staff: { id: string; priceCents: number; durationMins: number }[] }[];
+  services: { id: string; name: string; description: string | null; priceCents: number; durationMins: number; staff: { id: string; priceCents: number; durationMins: number }[] }[];
   staff: { id: string; displayName: string; title: string | null; bio: string | null; avatarUrl: string | null }[];
 }
 export type SlotDay = CalendarDay;
@@ -44,7 +42,6 @@ export interface MyBooking {
   serviceName: string;
   start: string;
   priceCents: number;
-  paidCents: number;
   status: AppointmentStatus;
   manageToken: string;
 }
@@ -53,7 +50,7 @@ export interface OwnerService {
   name: string;
   description: string | null;
   priceCents: number;
-  depositCents: number | null;
+ 
   durationMins: number;
   bufferAfterMins: number;
   isActive: boolean;
@@ -88,8 +85,6 @@ export interface OwnerAppointment {
   start: string;
   end: string;
   priceCents: number;
-  paidCents: number;
-  refundedCents: number;
   status: AppointmentStatus;
   notes: string | null;
 }

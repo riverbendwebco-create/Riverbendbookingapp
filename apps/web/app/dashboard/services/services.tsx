@@ -22,7 +22,7 @@ export function Services({ services }: { services: Service[] }) {
               <h2 className="text-lg font-bold">{s.name}{!s.isActive && " (hidden)"}</h2>
               {s.description && <p className="text-muted">{s.description}</p>}
             </div>
-            <p className="grow basis-40 sm:grow-0 sm:basis-48">{formatMoney(s.priceCents)}, {formatDuration(s.durationMins)}{s.depositCents ? <span className="block text-sm text-muted">{formatMoney(s.depositCents)} deposit</span> : null}</p>
+            <p className="grow basis-40 sm:grow-0 sm:basis-48">{formatMoney(s.priceCents)}, {formatDuration(s.durationMins)}</p>
             <Button kind="secondary" aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}>Edit</Button>
           </li>
         ))}
@@ -48,7 +48,7 @@ function Editor({ service: s, count, onClose }: { service: Service | null; count
         const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
         void run(async () => {
           await request(s ? `/api/owner/services/${s.id}` : "/api/owner/services", s ? "PUT" : "POST", {
-            name: f.name, description: f.description, priceCents: money(f.price!, "price"), depositCents: f.deposit ? money(f.deposit, "deposit") : null,
+            name: f.name, description: f.description, priceCents: money(f.price!, "price"),
             durationMins: Number(f.duration), bufferAfterMins: Number(f.buffer), isActive: s ? f.isActive === "on" : true, sortOrder: s?.sortOrder ?? count,
           });
           router.refresh();
@@ -59,7 +59,6 @@ function Editor({ service: s, count, onClose }: { service: Service | null; count
         <Textarea label="Description (optional)" name="description" maxLength={2000} defaultValue={s?.description ?? ""} />
         <div className="grid grid-cols-2 gap-4">
           <Input label="Price ($)" name="price" inputMode="decimal" required defaultValue={dollars(s?.priceCents)} />
-          <Input label="Deposit ($, optional)" name="deposit" inputMode="decimal" defaultValue={dollars(s?.depositCents)} hint="Needs Square" />
           <Input label="Minutes" name="duration" type="number" min={5} max={1440} required defaultValue={s?.durationMins ?? 30} />
           <Input label="Cleanup after (minutes)" name="buffer" type="number" min={0} max={480} required defaultValue={s?.bufferAfterMins ?? 0} />
         </div>
