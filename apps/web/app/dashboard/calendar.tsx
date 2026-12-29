@@ -92,7 +92,7 @@ export function Calendar({ timezone: tz, today, initialDate, staff, services, ti
               {active.filter((a) => a.staffId === p.id).map((a) => {
                 const height = Math.max(((Date.parse(a.end) - Date.parse(a.start)) / 3_600_000) * HOUR, 24);
                 return (
-                  <button key={a.id} type="button" onClick={() => setViewing(a)} aria-label={`${formatTime(a.start, tz)}, ${a.customerName}, ${a.serviceName}, ${STATUS_LABEL[a.status]}`} className={`absolute inset-x-1 overflow-hidden rounded-md px-2 text-left text-sm leading-tight hover:z-10 ${LOOK[a.status]} ${height < 34 ? "flex items-center gap-1" : "py-1"}`} style={{ top: top(local(a.start)), height: height - 2 }}>
+                  <button key={a.id} type="button" onClick={() => setViewing(a)} aria-label={`${formatTime(a.start, tz)}, ${a.customerName}, ${a.serviceName}, ${STATUS_LABEL[a.status]}`} className={`absolute inset-x-1 overflow-hidden rounded-md px-2 text-left text-sm leading-tight hover:z-10 ${LOOK[a.status]} ${height < 46 ? "flex items-center gap-1" : "py-1"}`} style={{ top: top(local(a.start)), height: height - 2 }}>
                     <span className="block truncate font-bold">{a.customerName}</span>
                     <span className="block truncate">{formatTime(a.start, tz)}, {a.serviceName}</span>
                   </button>

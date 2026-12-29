@@ -22,7 +22,7 @@ export function Services({ services }: { services: Service[] }) {
               <h2 className="text-lg font-bold">{s.name}{!s.isActive && " (hidden)"}</h2>
               {s.description && <p className="text-muted">{s.description}</p>}
             </div>
-            <p className="basis-48">{formatMoney(s.priceCents)}, {formatDuration(s.durationMins)}{s.depositCents ? <span className="block text-sm text-muted">{formatMoney(s.depositCents)} deposit</span> : null}</p>
+            <p className="grow basis-40 sm:grow-0 sm:basis-48">{formatMoney(s.priceCents)}, {formatDuration(s.durationMins)}{s.depositCents ? <span className="block text-sm text-muted">{formatMoney(s.depositCents)} deposit</span> : null}</p>
             <Button kind="secondary" aria-label={`Edit ${s.name}`} onClick={() => setEditing(s)}>Edit</Button>
           </li>
         ))}

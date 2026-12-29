@@ -64,8 +64,9 @@ async function assertSameOrigin(request: NextRequest): Promise<void> {
   if (!origin && request.headers.get("cookie")) throw new AppError(403, "This request is missing its origin.", "bad_origin");
 }
 
+/** Render sits behind Cloudflare, which sets cf-connecting-ip itself. x-forwarded-for can start with whatever the caller sent. */
 export function clientAddress(request: NextRequest): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
 async function authorize(access: Access) {
