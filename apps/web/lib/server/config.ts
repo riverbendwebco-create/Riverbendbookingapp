@@ -9,7 +9,11 @@ function need(name: string): string {
 /** Read when used, so pages that do not need a setting work without it. */
 export const config = {
   get baseUrl() {
-    return (process.env.APP_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+    // Render sets RENDER_EXTERNAL_URL itself. Set APP_BASE_URL once there is a custom domain.
+    const url = (process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000").replace(/\/+$/, "");
+    // Secure cookies and private links depend on this, so a server without HTTPS must not run.
+    if (process.env.APP_ENV === "staging" && !url.startsWith("https://")) throw new NotConfiguredError("APP_BASE_URL must start with https:// on staging.");
+    return url;
   },
   get sessionSecret() {
     const secret = need("SESSION_SECRET");

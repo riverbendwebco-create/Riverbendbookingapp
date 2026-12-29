@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession, signUp } from "@/lib/server/accounts";
+import { config } from "@/lib/server/config";
 import { createBusiness } from "@/lib/server/businesses";
 import type { Services } from "@/lib/server/services";
 import { fakeServices } from "./fakes";
@@ -149,6 +150,13 @@ describe("sessions", () => {
     expect(text).not.toMatch(/passwordHash|scrypt|squareAccessToken|squareRefreshToken|square_access/i);
     const shopPage = await call("GET", "public/businesses/[slug]", { params: { slug: "main-street-barber" } });
     expect(JSON.stringify(shopPage.body)).not.toMatch(/marcus@|elena@|userId/);
+  });
+  it("refuses to run a staging server without HTTPS", () => {
+    vi.stubEnv("APP_ENV", "staging");
+    expect(() => config.baseUrl).toThrow(/https/);
+    vi.stubEnv("APP_BASE_URL", "https://staging.example");
+    expect(config.baseUrl).toBe("https://staging.example");
+    vi.unstubAllEnvs();
   });
   it("runs scheduled jobs only with the secret", async () => {
     expect((await call("POST", "jobs")).status).toBeGreaterThanOrEqual(400);

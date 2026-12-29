@@ -15,7 +15,7 @@ You need [Node.js 22.12 or later](https://nodejs.org) and [Docker Desktop](https
 
 ```
 npm install
-cp .env.example .env.local
+npm run setup
 npm run db:up
 npm run db:migrate
 npm run db:seed
@@ -26,17 +26,30 @@ npm run dev
 
 - `db:check` prints the sample shop's prices and bookings, then three lines that should say `PASS`.
 - `npm test` should report no failures. One database test is skipped with the Docker login, because PostgreSQL never restricts a superuser.
-- With `npm run dev` running, http://localhost:3000/api/health should show `{"status":"ok"}`.
+- With `npm run dev` running, open http://localhost:3000. The seed prints the sample logins: an owner, two staff, a customer and an admin.
+- Without a Resend key, emails are printed in that terminal.
 
 `npm run db:seed` replaces the sample shop each time, so its dates stay current. `npm run db:down` stops the database and keeps the data.
 
-## Test it on a Render staging database
+## Try the phone app
 
-1. In Render, create a PostgreSQL database named `rivbend_staging`, version 16 or later.
-2. In `.env.local`, set `APP_ENV=staging`, `DATABASE_SSL=require`, and `DATABASE_URL` to the **External** Database URL.
-3. Run `npm run db:migrate`, `npm run db:seed` and `npm run db:check`.
+With `npm run dev` running, in a second terminal: `npm run dev:mobile`.
 
-Keep `TEST_DATABASE_URL` pointed at the local database. `npm test` wipes it.
+On a real phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to the staging address, or to `http://YOUR-COMPUTER-IP:3000`. Notifications, Sign in with Apple and booking links need a staging build made with `eas build --profile staging`, not Expo Go.
+
+## Put it on Render staging
+
+1. In Render, choose **New > Blueprint** and pick this repository. It reads `render.yaml`, which has staging services only. These are paid plans.
+2. Render asks for the secret values. Only `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) and `SEED_PASSWORD` matter at first. Leave the rest blank to add later.
+3. After the first deploy, open the web service's **Shell** and run `npm run db:seed`, then `npm run db:check`.
+
+## Turn on Square Sandbox
+
+1. At https://developer.squareup.com/apps create an app and copy its **Sandbox** values into `.env.local` (or Render).
+2. Run `npm run square:setup`. It creates the $25 plan and prints the plan ID to add.
+3. In the Square app, set the OAuth redirect URL to `https://YOUR-ADDRESS/api/square/oauth/callback` and add a webhook to `https://YOUR-ADDRESS/api/webhooks/square` for `subscription.*`, `invoice.*`, `payment.*` and `oauth.authorization.revoked`.
+
+What to test afterwards is in [docs/SANDBOX-TESTS.md](docs/SANDBOX-TESTS.md). See also the [security audit](docs/SECURITY-AUDIT.md) and [app store checklist](docs/APP-STORE-CHECKLIST.md).
 
 ## Rules for code that touches the database
 

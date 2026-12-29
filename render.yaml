@@ -1,0 +1,66 @@
+# STAGING ONLY. Creates nothing until someone connects this repository in Render
+# under Blueprints. There is no production service here on purpose.
+# https://render.com/docs/blueprint-spec
+databases:
+  - name: rivbend-staging-db
+    databaseName: rivbend_staging
+    plan: 0.1c-256mb
+    postgresMajorVersion: "16"
+    ipAllowList: [] # reachable only from Render's private network
+
+services:
+  - type: web
+    name: rivbend-staging
+    runtime: node
+    plan: 0.5c-512mb
+    branch: rivbend-staging
+    autoDeployTrigger: commit
+    buildCommand: npm ci --include=dev && npm run build
+    preDeployCommand: npm run db:migrate
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: APP_ENV, value: staging }
+      - { key: SQUARE_ENVIRONMENT, value: sandbox }
+      - { key: SMS_ENABLED, value: "false" }
+      - { key: RIVBEND_TRIAL_DAYS, value: "14" }
+      - key: DATABASE_URL
+        fromDatabase: { name: rivbend-staging-db, property: connectionString }
+      - { key: SESSION_SECRET, generateValue: true }
+      - { key: JOBS_SECRET, generateValue: true }
+      # Must be exactly 32 bytes: openssl rand -base64 32. If it changes, every business must reconnect Square.
+      - { key: TOKEN_ENCRYPTION_KEY, sync: false }
+      - { key: SEED_PASSWORD, sync: false }
+      # Square SANDBOX values only
+      - { key: SQUARE_APPLICATION_ID, sync: false }
+      - { key: SQUARE_APPLICATION_SECRET, sync: false }
+      - { key: SQUARE_ACCESS_TOKEN, sync: false }
+      - { key: SQUARE_LOCATION_ID, sync: false }
+      - { key: SQUARE_SUBSCRIPTION_PLAN_VARIATION_ID, sync: false }
+      - { key: SQUARE_WEBHOOK_SIGNATURE_KEY, sync: false }
+      # Email
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      # The phone app
+      - { key: EXPO_ACCESS_TOKEN, sync: false }
+      - { key: APPLE_BUNDLE_ID, value: com.riverbendwebco.rivbend.staging }
+      - { key: APPLE_TEAM_ID, sync: false }
+      - { key: APPLE_KEY_ID, sync: false }
+      - { key: APPLE_PRIVATE_KEY, sync: false }
+      - { key: ANDROID_PACKAGE_NAME, value: com.riverbendwebco.rivbend.staging }
+      - { key: ANDROID_SHA256_CERT_FINGERPRINT, sync: false }
+
+  # Reminders, Square token refresh and the daily subscription check.
+  - type: cron
+    name: rivbend-staging-jobs
+    runtime: node
+    plan: 0.5c-512mb
+    branch: rivbend-staging
+    schedule: "*/10 * * * *"
+    buildCommand: echo "Nothing to build"
+    startCommand: node scripts/run-jobs.mjs
+    envVars:
+      - key: WEB_HOST
+        fromService: { type: web, name: rivbend-staging, envVarKey: RENDER_EXTERNAL_HOSTNAME }
+      - key: JOBS_SECRET
+        fromService: { type: web, name: rivbend-staging, envVarKey: JOBS_SECRET }

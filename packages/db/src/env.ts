@@ -1,9 +1,16 @@
 import { existsSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Loads .env.local from the repository root. Variables already set win. */
+/**
+ * Loads .env.local from the repository root. Variables already set win.
+ *
+ * Never write this path as new URL(".env.local", import.meta.url). The web
+ * bundler reads that as "publish this file" and copies the secrets into the
+ * site's public files. `npm run build` checks for this.
+ */
 export function loadLocalEnv(): void {
-  const file = fileURLToPath(new URL("../../../.env.local", import.meta.url));
+  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", ".env.local");
   if (existsSync(file)) process.loadEnvFile(file);
 }
 
