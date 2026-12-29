@@ -16,7 +16,7 @@ services:
     branch: rivbend-staging
     autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run build
-    preDeployCommand: npm run db:migrate && npm run db:seed -- --if-missing
+    preDeployCommand: npm run db:migrate && npm run seed -w @rivbend/db -- --if-missing
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
