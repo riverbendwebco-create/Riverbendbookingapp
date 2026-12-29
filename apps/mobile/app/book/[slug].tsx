@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { BackHandler, Linking, Pressable, Text, View } from "react-native";
 import { PhoneGate, RoundButton } from "@/components/phone-gate";
 import { Tile } from "@/components/tile";
-import { Button, Choice, Field, List, Muted, Notice, Screen, Title, Waiting } from "@/components/ui";
+import { Button, Choice, Field, Link, List, Muted, Notice, Screen, Title, Waiting } from "@/components/ui";
 import { WhenPicker } from "@/components/when-picker";
 import { api, ApiError, messageOf } from "@/lib/api";
 import { registerForPush } from "@/lib/push";
@@ -58,6 +58,7 @@ function Flow({ b }: { b: PublicBusiness }) {
   const [email, setEmail] = useState(me?.email ?? "");
   const [phone, setPhone] = useState(me?.phone ?? "");
   const [notes, setNotes] = useState("");
+  const [more, setMore] = useState(false);
   const [done, setDone] = useState<"booked" | "paying" | null>(null);
   const [payLink, setPayLink] = useState<string | null>(null);
   // The same id is sent again on a retry, so a lost reply never books twice.
@@ -142,11 +143,10 @@ function Flow({ b }: { b: PublicBusiness }) {
     });
 
   const header = (
-    <View className="flex-row items-center gap-3">
-      {!done && <RoundButton label="Back" onPress={back}><Ionicons name="chevron-back" size={24} color={colors.ink} /></RoundButton>}
-      <Tile name={b.businessName} src={b.logoUrl} color={b.primaryColor} size={44} />
-      <View className="flex-1"><Text numberOfLines={1} className="text-base font-bold text-ink">{b.businessName}</Text><Text numberOfLines={1} className="text-sm text-muted">{[b.address, b.city].filter(Boolean).join(", ")}</Text></View>
-      {b.phone && <RoundButton label={`Call ${b.phone}`} onPress={() => Linking.openURL(`tel:${b.phone!.replace(/[^\d+]/g, "")}`)}><Ionicons name="call-outline" size={22} color={colors.brand} /></RoundButton>}
+    <View className="-mx-3 flex-row items-center gap-3">
+      {done ? <View className="w-12" /> : <RoundButton label="Back" onPress={back}><Ionicons name="chevron-back" size={24} color={colors.ink} /></RoundButton>}
+      <Text numberOfLines={1} className="flex-1 text-center text-base font-semibold text-ink">{b.businessName}</Text>
+      {!b.phone ? <View className="w-12" /> : <RoundButton label={`Call ${b.phone}`} onPress={() => Linking.openURL(`tel:${b.phone!.replace(/[^\d+]/g, "")}`)}><Ionicons name="call-outline" size={22} color={colors.brand} /></RoundButton>}
     </View>
   );
   if (!b.bookingOpen || b.services.length === 0) return <Screen top>{header}<Text className="text-xl text-ink">{b.businessName} isn't taking online bookings right now.</Text></Screen>;
@@ -156,7 +156,7 @@ function Flow({ b }: { b: PublicBusiness }) {
         {header}
         <Ionicons name={done === "booked" ? "checkmark-circle" : "time"} size={88} color={colors.brand} />
         <Title>{done === "booked" ? "You're booked" : "Your time isn't booked yet"}</Title>
-        <View><Text className="text-2xl font-bold text-brand">{formatWhen(start!, b.timezone)}</Text><Text className="text-lg text-ink">{service!.name}{person ? ` with ${person.displayName}` : ""}</Text></View>
+        <View><Text className="text-2xl font-bold text-ink">{formatWhen(start!, b.timezone)}</Text><Text className="text-lg text-ink">{service!.name}{person ? ` with ${person.displayName}` : ""}</Text></View>
         {done === "paying" && <Muted>We're holding it for a few minutes while you pay.</Muted>}
         {error && <Notice kind="error">{error}</Notice>}
         {done === "paying" && <Button title="Go to payment" busy={busy} onPress={() => run(() => pay(payLink!))} />}
@@ -171,14 +171,14 @@ function Flow({ b }: { b: PublicBusiness }) {
       {/* Swiping back would leave the whole booking, so past the first step use the Back button. */}
       <Stack.Screen options={{ gestureEnabled: !inside }} />
       {header}
-      <View accessible accessibilityLabel={`Step ${at + 1} of ${steps.length}`} className="flex-row gap-1.5">{steps.map((s, i) => <View key={s} className={`h-1 flex-1 rounded-full ${i <= at ? "bg-brand" : "bg-raised"}`} />)}</View>
+      <View accessible accessibilityLabel={`Step ${at + 1} of ${steps.length}`} className="flex-row gap-1.5">{steps.map((s, i) => <View key={s} className={`h-0.5 flex-1 ${i <= at ? "bg-brand" : "bg-line"}`} />)}</View>
       <Title>{TITLES[step]}</Title>
       {children}
     </Screen>
   );
   if (step === "who" && service) {
     return page(
-      <View className="gap-3">
+      <View className="border-t border-line">
         <Card title="First available" detail="See everyone's open times" right={range(service.staff.map((p) => p.priceCents))} onPress={() => chooseStaff("any")} icon={<View className="h-14 w-14 items-center justify-center rounded-full bg-brand"><Ionicons name="time-outline" size={28} color={colors.onbrand} /></View>} />
         {service.staff.map((o) => {
           const p = b.staff.find((x) => x.id === o.id)!;
@@ -195,30 +195,27 @@ function Flow({ b }: { b: PublicBusiness }) {
           today={today} timeZone={b.timezone} month={month} days={days} date={date} start={start} error={slotError} onRetry={load}
           onMonth={(m) => { setMonth(m); setStart(null); setDate(null); }}
           onDate={(d) => { setDate(d); setStart(null); }}
-          onStart={(s) => { setStart(s); setTaken(false); setError(null); bookingId.current = ""; }}
+          onStart={(s) => { setStart(s); setTaken(false); setError(null); bookingId.current = ""; go("confirm"); }}
         />
       </>,
-      start && (
-        <View className="flex-row items-center gap-4">
-          <View className="flex-1"><Text className="text-base font-bold text-ink">{formatWhen(start, b.timezone)}</Text><Text className="text-sm text-muted">{service.name}{person ? ` with ${person.displayName}` : ""}</Text></View>
-          <Button title="Continue" onPress={() => go("confirm")} />
-        </View>
-      ),
     );
   }
   if (step === "confirm" && service && start) {
     const pick = (choice: PaymentChoice) => { bookingId.current = ""; setPayment(choice); };
     return page(
       <>
-        <View className="gap-1 rounded-3xl bg-shallow p-5">
-          <Text className="text-2xl font-bold text-brand">{formatWhen(start, b.timezone)}</Text>
+        <View className="gap-1 border-y border-line py-5">
+          <Text className="text-2xl font-bold text-ink">{formatWhen(start, b.timezone)}</Text>
           <View className="flex-row justify-between gap-4"><Text className="flex-1 text-lg text-ink">{service.name}</Text><Text className="text-lg font-bold text-ink">{offer ? formatMoney(price) : range(service.staff.map((p) => p.priceCents))}</Text></View>
           <Muted>{person ? `with ${person.displayName}` : "First available"}, {formatDuration(offer?.durationMins ?? service.durationMins)}</Muted>
+          {b.address && <Muted>{[b.address, b.city].filter(Boolean).join(", ")}</Muted>}
         </View>
         <Field label="Your name" value={name} onChangeText={edit(setName)} autoComplete="name" textContentType="name" maxLength={120} />
         {me?.phone && !me.email ? <Muted>Booking with {formatPhone(me.phone)}</Muted> : <Field label="Your phone number" value={phone} onChangeText={edit(setPhone)} autoComplete="tel" textContentType="telephoneNumber" keyboardType="phone-pad" />}
+        {!more ? <Link title="Add an email or a note" onPress={() => setMore(true)} /> : <>
         <Field label="Email for a confirmation (optional)" value={email} onChangeText={edit(setEmail)} autoComplete="email" textContentType="emailAddress" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
         <Field label="Anything they should know? (optional)" value={notes} onChangeText={edit(setNotes)} multiline maxLength={1000} />
+        </>}
         {b.takesPayments && price > 0 && (
           <List>
             {!(b.depositRequired && deposit > 0) && <Choice title="Pay at the appointment" selected={payment === "none"} onPress={() => pick("none")} />}
@@ -233,7 +230,7 @@ function Flow({ b }: { b: PublicBusiness }) {
     );
   }
   return page(
-    <View className="gap-3">
+    <View className="border-t border-line">
       {b.services.map((s) => <Card key={s.id} title={s.name} detail={s.description} extra={formatDuration(s.durationMins)} right={range(s.staff.map((p) => p.priceCents))} onPress={() => chooseService(s.id)} />)}
     </View>,
   );
@@ -241,10 +238,10 @@ function Flow({ b }: { b: PublicBusiness }) {
 
 function Card({ title, detail, extra, right, icon, onPress }: { title: string; detail?: string | null; extra?: string; right: string; icon?: ReactNode; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} className="min-h-20 flex-row items-center gap-4 rounded-3xl bg-shallow p-4 active:bg-raised">
+    <Pressable accessibilityRole="button" onPress={onPress} className="min-h-20 flex-row items-center gap-4 border-b border-line py-5 active:bg-shallow">
       {icon}
-      <View className="flex-1"><Text className="text-lg font-bold text-ink">{title}</Text>{detail ? <Muted>{detail}</Muted> : null}{extra && <Text className="mt-1 text-sm font-semibold text-ink">{extra}</Text>}</View>
-      <Text className="text-lg font-bold text-ink">{right}</Text>
+      <View className="flex-1"><Text className="text-lg font-bold text-ink">{title}</Text>{detail ? <Muted>{detail}</Muted> : null}</View>
+      <View className="items-end"><Text className="text-lg font-semibold text-ink">{right}</Text>{extra && <Muted>{extra}</Muted>}</View>
     </Pressable>
   );
 }

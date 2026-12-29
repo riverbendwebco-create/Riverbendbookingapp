@@ -16,7 +16,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
     <>
       <PageTitle title={`${formatMoney(o.mrrCents)} a month`}>From {o.active} paying {o.active === 1 ? "business" : "businesses"}. {o.trialing} on trial, {o.pastDue} past due, {o.canceled} canceled.</PageTitle>
       <form className="mb-5 flex max-w-xl gap-3" role="search">
-        <input name="q" defaultValue={q} aria-label="Search businesses" placeholder="Business, link or owner's email" className="min-h-11 min-w-0 grow rounded-lg border border-[#8497a5] px-3" />
+        <input name="q" defaultValue={q} aria-label="Search businesses" placeholder="Business, link or owner's email" className="min-h-11 min-w-0 grow rounded-lg border border-field px-3" />
         <Button type="submit" kind="secondary">Search</Button>
       </form>
       <div className="overflow-x-auto">

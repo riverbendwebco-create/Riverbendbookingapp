@@ -12,10 +12,10 @@ type Props = { timezone: string; today: string; initialDate: string; staff: Dash
 const HOUR = 72;
 const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const LOOK: Record<Appt["status"], string> = {
-  confirmed: "bg-river text-white",
-  completed: "bg-shallow text-ink",
-  no_show: "bg-[#fdf3d7] text-[#5c4300]",
-  pending_payment: "border-2 border-dashed border-river bg-white text-ink",
+  confirmed: "bg-ink text-white",
+  completed: "bg-[#dedede] text-ink",
+  no_show: "border border-field bg-white text-ink",
+  pending_payment: "border-2 border-dashed border-ink bg-white text-ink",
   canceled: "bg-white text-muted line-through",
 };
 export const STATUS_LABEL: Record<Appt["status"], string> = { confirmed: "Booked", completed: "Done", no_show: "No-show", pending_payment: "Waiting for payment", canceled: "Canceled" };
@@ -66,14 +66,14 @@ export function Calendar({ timezone: tz, today, initialDate, staff, services, ti
   return (
     <>
       {!open && <div className="mb-6"><Notice kind="warn">Online booking is off, so customers can&apos;t book.{owner ? <> <a className="font-semibold underline" href="/dashboard/billing">Go to Billing</a> to turn it back on.</> : " Ask the owner to check billing."}</Notice></div>}
-      <PageTitle title={heading} action={<Button kind="accent" onClick={() => setAdding(true)}>Add a booking</Button>}>
+      <PageTitle title={heading} action={<Button onClick={() => setAdding(true)}>Add a booking</Button>}>
         {appts ? `${active.length} ${active.length === 1 ? "booking" : "bookings"}${total ? `, ${formatMoney(total)}` : ""}` : "Loading…"}
       </PageTitle>
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <Button kind="secondary" onClick={() => setDate(addDays(date, -1))}>Previous day</Button>
+        <Button kind="secondary" onClick={() => setDate(addDays(date, -1))} aria-label="Previous day">‹</Button>
         <Button kind="secondary" disabled={date === today} onClick={() => setDate(today)}>Today</Button>
-        <Button kind="secondary" onClick={() => setDate(addDays(date, 1))}>Next day</Button>
-        <label className="ml-auto flex items-center gap-2"><span className="sr-only">Go to date</span><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="min-h-11 rounded-lg border border-[#8497a5] px-3" /></label>
+        <Button kind="secondary" onClick={() => setDate(addDays(date, 1))} aria-label="Next day">›</Button>
+        <label className="ml-auto flex items-center gap-2"><span className="sr-only">Go to date</span><input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="min-h-11 rounded-lg border border-field px-3" /></label>
       </div>
       {error && <div className="mb-4"><Notice kind="error">{error}</Notice></div>}
       {off.map((t) => <div key={t.id} className="mb-3"><Notice>{t.staffId ? staff.find((p) => p.id === t.staffId)?.displayName ?? "Someone" : "Everyone"} is off {formatWhen(t.start, tz)} to {formatWhen(t.end, tz)}{t.reason && `: ${t.reason}`}</Notice></div>)}
@@ -86,7 +86,7 @@ export function Calendar({ timezone: tz, today, initialDate, staff, services, ti
             {Array.from({ length: to - from }, (_, i) => <span key={i} className="absolute right-2 text-sm text-muted" style={{ top: i * HOUR + (i ? -10 : 4) }}>{formatClock(`${String(from + i).padStart(2, "0")}:00`).replace(":00", "")}</span>)}
           </div>
           {columns.map((p) => (
-            <div key={p.id} className="relative border-l border-line bg-[#edf1f4]">
+            <div key={p.id} className="relative border-l border-line bg-mist">
               {shifts(p.id).map((s, i) => <div key={i} className="absolute inset-x-0 bg-white" style={{ top: top(mins(s.startTime)), height: top(mins(s.endTime)) - top(mins(s.startTime)) }} />)}
               {Array.from({ length: to - from }, (_, i) => i > 0 && <div key={i} className="absolute inset-x-0 border-t border-line" style={{ top: i * HOUR }} />)}
               {active.filter((a) => a.staffId === p.id).map((a) => {

@@ -27,7 +27,7 @@ export function PayForm({ token, holdUntil, amountCents, ...card }: Props) {
   }
   return (
     <>
-      <p className="mb-4 rounded-lg bg-shallow px-4 py-3">
+      <p className="mb-4 rounded-lg bg-mist px-4 py-3">
         {left === 0 ? "The time to pay has run out. Please book again." : <>Your slot is held for <strong className="tabular-nums">{left === null ? "15:00" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</strong>.</>}
       </p>
       <CardForm

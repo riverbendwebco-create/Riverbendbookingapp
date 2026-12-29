@@ -23,7 +23,7 @@ export function Team({ staff, services, timeOff, timezone }: Props) {
   const close = () => setOpen(null);
   return (
     <>
-      <PageTitle title="Team and hours" action={<div className="flex flex-wrap gap-3"><Button kind="secondary" onClick={() => setOpen({ kind: "off" })}>Add time off</Button><Button kind="accent" onClick={() => setOpen({ kind: "profile", person: null })}>Add a person</Button></div>}>Customers can book each person during the hours you set here.</PageTitle>
+      <PageTitle title="Team" action={<div className="flex flex-wrap gap-3"><Button kind="secondary" onClick={() => setOpen({ kind: "off" })}>Add time off</Button><Button onClick={() => setOpen({ kind: "profile", person: null })}>Add a person</Button></div>}>Customers can book each person during the hours you set here.</PageTitle>
       <ul className="divide-y divide-line border-y border-line">
         {staff.map((p) => (
           <li key={p.id} className="grid gap-4 py-6 md:grid-cols-[1fr_1.2fr_auto]">
@@ -150,7 +150,7 @@ function Invite({ person, onClose }: { person: Person; onClose: () => void }) {
       <p>They&apos;ll get their own login to see and manage only their bookings. The link works once, for 7 days.</p>
       {error && <div className="mt-4"><Notice kind="error">{error}</Notice></div>}
       {url ? (
-        <><p className="my-4 rounded-lg bg-shallow p-3 text-sm [overflow-wrap:anywhere]">{url}</p><Button onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</Button></>
+        <><p className="my-4 rounded-lg bg-mist p-3 text-sm [overflow-wrap:anywhere]">{url}</p><Button onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</Button></>
       ) : (
         <Button className="mt-4" busy={busy} onClick={() => run(async () => setUrl((await request<{ url: string }>(`/api/owner/staff/${person.id}/invite`, "POST")).url))}>Create link</Button>
       )}

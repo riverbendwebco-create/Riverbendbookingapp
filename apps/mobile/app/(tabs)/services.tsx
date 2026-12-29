@@ -11,7 +11,7 @@ export default function Services() {
       {!data ? <Waiting error={error} retry={reload} /> : (
         <>
           {error && <Notice kind="error">{error}</Notice>}
-          <Button kind="accent" title="Add a service" onPress={() => router.push("/owner/service")} />
+          <Button title="Add a service" onPress={() => router.push("/owner/service")} />
           {data.services.length === 0 ? <Muted>No services yet.</Muted> : (
             <List>{data.services.map((s) => <LinkRow key={s.id} title={s.name} detail={`${formatDuration(s.durationMins)}${s.isActive ? "" : ". Hidden"}`} right={formatMoney(s.priceCents)} onPress={() => router.push({ pathname: "/owner/service", params: { id: s.id } })} />)}</List>
           )}

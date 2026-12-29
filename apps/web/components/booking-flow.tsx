@@ -127,22 +127,19 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
     });
 
   const shell = (children: ReactNode, footer?: ReactNode) => (
-    <div style={theme} className={`app flex min-h-dvh flex-col ${embed ? "app-light" : ""}`}>
-      <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <div style={theme} className="app flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-4xl items-center gap-3 px-6 pt-[max(0.75rem,env(safe-area-inset-top))]">
         {step !== "service" && !done ? (
-          <button type="button" aria-label="Back" onClick={() => window.history.back()} className="-ml-1 grid size-12 shrink-0 place-items-center rounded-full bg-(--surface)"><Chevron back /></button>
+          <button type="button" aria-label="Back" onClick={() => window.history.back()} className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-(--surface)"><Chevron back /></button>
         ) : !embed && !done ? (
-          <button type="button" aria-label="All businesses" onClick={() => router.push("/")} className="-ml-1 grid size-12 shrink-0 place-items-center rounded-full bg-(--surface)"><Chevron back /></button>
-        ) : null}
-        <Tile name={b.businessName} src={b.logoUrl} color={b.primaryColor} size="size-11" />
-        <div className="min-w-0 grow leading-tight">
-          <p className="truncate font-bold">{b.businessName}</p>
-          <p className="truncate text-sm text-(--soft)">{[b.address, b.city].filter(Boolean).join(", ")}</p>
-        </div>
-        {b.phone && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${b.phone}`} className="grid size-12 shrink-0 place-items-center rounded-full bg-(--surface) text-(--accent)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="M21 16.5v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 2.5 5.200A2 2 0 0 1 4.500 3h3a1 1 0 0 1 1 .8l.8 3.500a1 1 0 0 1-.3 1L7.500 9.800a14 14 0 0 0 6.700 6.700l1.500-1.500a1 1 0 0 1 1-.3l3.500.8a1 1 0 0 1 .8 1z" /></svg></a>}
+          <button type="button" aria-label="All businesses" onClick={() => router.push("/")} className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-(--surface)"><Chevron back /></button>
+        ) : <span className="size-12 shrink-0" />}
+        <p className="min-w-0 grow truncate text-center font-semibold">{b.businessName}</p>
+        {b.phone && <a href={`tel:${b.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${b.phone}`} className="-mr-3 grid size-12 shrink-0 place-items-center rounded-full hover:bg-(--surface)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="M21 16.5v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 2.5 5.200A2 2 0 0 1 4.500 3h3a1 1 0 0 1 1 .8l.8 3.500a1 1 0 0 1-.3 1L7.500 9.800a14 14 0 0 0 6.700 6.700l1.500-1.500a1 1 0 0 1 1-.3l3.500.8a1 1 0 0 1 .8 1z" /></svg></a>}
+        {!b.phone && <span className="size-12 shrink-0" />}
       </header>
-      <main className={`mx-auto w-full grow px-4 pb-10 pt-5 ${step === "time" && !done ? "max-w-4xl" : "max-w-xl"}`}>{children}</main>
-      {footer && <div className="sticky bottom-0 border-t border-(--edge) bg-(--bg)"><div className="mx-auto w-full max-w-4xl px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">{footer}</div></div>}
+      <main className={`mx-auto w-full grow px-6 pb-10 pt-5 ${step === "time" && !done ? "max-w-4xl" : "max-w-xl"}`}>{children}</main>
+      {footer && <div className="sticky bottom-0 border-t border-(--edge) bg-(--bg)"><div className="mx-auto w-full max-w-4xl px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">{footer}</div></div>}
     </div>
   );
 
@@ -153,13 +150,13 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
     return shell(
       <div className="app-in pt-6" role="status">
         <svg aria-hidden="true" viewBox="0 0 64 64" className="size-20"><circle cx="32" cy="32" r="32" fill="var(--accent)" /><path d="M19 33l9 9 18-19" fill="none" stroke="var(--on-accent)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <h1 ref={top} tabIndex={-1} className="mt-6 text-4xl font-bold tracking-tight outline-none">You&apos;re booked</h1>
-        <p className="mt-3 text-2xl font-bold text-(--accent)">{formatWhen(start!, b.timezone)}</p>
+        <h1 ref={top} tabIndex={-1} className="mt-6 text-4xl font-semibold tracking-tight outline-none">You&apos;re booked</h1>
+        <p className="mt-3 text-2xl font-semibold">{formatWhen(start!, b.timezone)}</p>
         <p className="mt-1 text-lg">{service!.name}{person && ` with ${person.displayName}`}</p>
         <p className="mt-4 text-(--soft)">{done.emailed ? "We sent the details to your email." : customer?.phone && !embed ? "It's saved to your phone number. Open Rivbend any time to check or cancel it." : "Open your booking below and save the page, so you can check or cancel it."}</p>
         <div className="mt-8 space-y-3">
-          <a href={done.manageUrl} {...(embed && { target: "_blank", rel: "noopener" })} className="flex min-h-14 items-center justify-center rounded-2xl bg-(--accent) text-lg font-bold text-(--on-accent)">See my booking</a>
-          {!embed && <button type="button" onClick={() => window.location.assign("/")} className="min-h-14 w-full rounded-2xl bg-(--surface) text-lg font-bold">Done</button>}
+          <a href={done.manageUrl} {...(embed && { target: "_blank", rel: "noopener" })} className="flex min-h-14 items-center justify-center rounded-2xl bg-(--accent) text-lg font-semibold text-(--on-accent)">See my booking</a>
+          {!embed && <button type="button" onClick={() => window.location.assign("/")} className="min-h-14 w-full rounded-2xl border border-(--field) text-lg font-semibold">Done</button>}
         </div>
       </div>,
     );
@@ -168,22 +165,23 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
   const at = steps.indexOf(step);
   const title = (
     <>
-      <div role="img" aria-label={`Step ${at + 1} of ${steps.length}`} className="mb-5 flex gap-1.5">{steps.map((s, i) => <span key={s} className={`h-1 grow rounded-full ${i <= at ? "bg-(--accent)" : "bg-(--raised)"}`} />)}</div>
-      <h1 ref={top} tabIndex={-1} className="mb-5 text-3xl font-bold tracking-tight outline-none">{TITLES[step]}</h1>
+      <div role="img" aria-label={`Step ${at + 1} of ${steps.length}`} className="mb-8 flex gap-1.5">{steps.map((s, i) => <span key={s} className={`h-0.5 grow ${i <= at ? "bg-(--accent)" : "bg-(--edge)"}`} />)}</div>
+      <h1 ref={top} tabIndex={-1} className="mb-6 text-4xl font-semibold leading-[1.05] tracking-tight outline-none">{TITLES[step]}</h1>
     </>
   );
-  const row = "flex min-h-20 w-full items-center gap-4 rounded-3xl bg-(--surface) p-4 text-left transition hover:bg-(--raised) active:scale-[0.99]";
+  const row = "group flex min-h-20 w-full items-center gap-4 py-5 text-left";
+  const name = "block text-lg font-semibold group-hover:underline group-hover:underline-offset-4";
 
   if (step === "who" && service) {
     return shell(
       <div key="who" className="app-in">
         {title}
-        <ul className="space-y-3">
+        <ul className="divide-y divide-(--edge) border-y border-(--edge)">
           <li>
             <button type="button" onClick={() => chooseStaff("any")} className={row}>
-              <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-(--accent) text-(--on-accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" className="size-7"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
-              <span className="grow"><span className="block text-lg font-bold">First available</span><span className="block text-(--soft)">See everyone&apos;s open times</span></span>
-              <span className="shrink-0 font-bold">{priceRange(service.staff.map((p) => p.priceCents))}</span>
+              <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-(--accent) text-(--on-accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="size-7"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+              <span className="grow"><span className={name}>First available</span><span className="block text-(--soft)">See everyone&apos;s open times</span></span>
+              <span className="shrink-0 font-semibold">{priceRange(service.staff.map((p) => p.priceCents))}</span>
             </button>
           </li>
           {service.staff.map((o) => {
@@ -192,8 +190,8 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
               <li key={o.id}>
                 <button type="button" onClick={() => chooseStaff(o.id)} className={row}>
                   <Tile round name={p.displayName} src={p.avatarUrl} />
-                  <span className="grow"><span className="block text-lg font-bold">{p.displayName}</span><span className="block text-(--soft)">{[p.title, formatDuration(o.durationMins)].filter(Boolean).join(", ")}</span></span>
-                  <span className="shrink-0 font-bold">{formatMoney(o.priceCents)}</span>
+                  <span className="grow"><span className={name}>{p.displayName}</span><span className="block text-(--soft)">{[p.title, formatDuration(o.durationMins)].filter(Boolean).join(", ")}</span></span>
+                  <span className="shrink-0 font-semibold">{formatMoney(o.priceCents)}</span>
                 </button>
               </li>
             );
@@ -211,10 +209,9 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
           today={today} timeZone={b.timezone} month={month} days={days} date={date} start={start} error={slotError} onRetry={load}
           onMonth={(m) => { setMonth(m); setStart(null); setDate(null); }}
           onDate={(d) => { setDate(d); setStart(null); }}
-          onStart={(s) => { setStart(s); setTaken(null); setError(null); bookingId.current = ""; }}
+          onStart={(s) => { setStart(s); setTaken(null); setError(null); bookingId.current = ""; go("confirm"); }}
         />
       </div>,
-      start && <div className="flex items-center gap-4"><p className="grow leading-tight"><span className="block font-bold">{formatWhen(start, b.timezone)}</span><span className="block text-sm text-(--soft)">{service.name}{person && ` with ${person.displayName}`}</span></p><BigButton onClick={() => go("confirm")} className="!w-auto px-8">Continue</BigButton></div>,
     );
   }
   if (step === "confirm" && service && start) {
@@ -222,15 +219,20 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
     return shell(
       <form key="confirm" id="book" className="app-in" onChange={() => (bookingId.current = "")} onSubmit={(e) => { e.preventDefault(); void submit(new FormData(e.currentTarget)); }}>
         {title}
-        <div className="mb-7 rounded-3xl bg-(--surface) p-5">
-          <p className="text-2xl font-bold text-(--accent)">{formatWhen(start, b.timezone)}</p>
-          <div className="mt-2 flex justify-between gap-4 text-lg"><span>{service.name}<span className="block text-base text-(--soft)">{[person ? `with ${person.displayName}` : "First available", formatDuration(offer?.durationMins ?? service.durationMins)].join(", ")}</span></span><span className="shrink-0 font-bold">{offer ? formatMoney(price) : priceRange(service.staff.map((p) => p.priceCents))}</span></div>
+        <div className="mb-8 border-y border-(--edge) py-5">
+          <p className="text-2xl font-semibold">{formatWhen(start, b.timezone)}</p>
+          <div className="mt-2 flex justify-between gap-4 text-lg"><span>{service.name}<span className="block text-base text-(--soft)">{[person ? `with ${person.displayName}` : "First available", formatDuration(offer?.durationMins ?? service.durationMins)].join(", ")}</span>{b.address && <span className="block text-base text-(--soft)">{[b.address, b.city].filter(Boolean).join(", ")}</span>}</span><span className="shrink-0 font-semibold">{offer ? formatMoney(price) : priceRange(service.staff.map((p) => p.priceCents))}</span></div>
         </div>
         <div className="space-y-5">
           <AppInput name="name" label="Your name" autoComplete="name" required maxLength={120} defaultValue={customer?.name} />
           {customer?.phone ? <p className="text-(--soft)">Booking with {formatPhone(customer.phone)}</p> : <AppInput name="phone" type="tel" label="Your phone number" autoComplete="tel" required />}
-          <AppInput name="email" type="email" label="Email for a confirmation" optional autoComplete="email" defaultValue={customer?.email ?? ""} />
-          <AppInput name="notes" label="Anything they should know?" optional maxLength={1000} />
+          <details className="group">
+            <summary className="flex min-h-11 items-center font-semibold underline underline-offset-4 group-open:hidden">Add an email or a note</summary>
+            <div className="space-y-5">
+              <AppInput name="email" type="email" label="Email for a confirmation" optional autoComplete="email" defaultValue={customer?.email ?? ""} />
+              <AppInput name="notes" label="Anything they should know?" optional maxLength={1000} />
+            </div>
+          </details>
           {pays && (
             <fieldset className="space-y-2">
               <legend className="mb-1.5 font-semibold">Payment</legend>
@@ -249,12 +251,12 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
   return shell(
     <div key="service" className="app-in">
       {title}
-      <ul className="space-y-3">
+      <ul className="divide-y divide-(--edge) border-y border-(--edge)">
         {b.services.map((s) => (
           <li key={s.id}>
             <button type="button" onClick={() => chooseService(s.id)} className={row}>
-              <span className="grow"><span className="block text-lg font-bold">{s.name}</span>{s.description && <span className="block text-(--soft)">{s.description}</span>}<span className="mt-1 block text-sm font-semibold">{formatDuration(s.durationMins)}</span></span>
-              <span className="shrink-0 text-lg font-bold">{priceRange(s.staff.map((p) => p.priceCents))}</span>
+              <span className="grow"><span className={name}>{s.name}</span>{s.description && <span className="block text-(--soft)">{s.description}</span>}</span>
+              <span className="shrink-0 text-right"><span className="block text-lg font-semibold">{priceRange(s.staff.map((p) => p.priceCents))}</span><span className="block text-(--soft)">{formatDuration(s.durationMins)}</span></span>
             </button>
           </li>
         ))}
@@ -263,5 +265,5 @@ export function BookingFlow({ business: b, customer, embed }: { business: Public
   );
 }
 function Pay({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
-  return <label className="flex min-h-14 cursor-pointer items-center gap-4 rounded-2xl bg-(--surface) px-4 font-semibold has-checked:bg-(--raised)"><input type="radio" name="payment" checked={checked} onChange={onChange} className="size-5 accent-(--accent)" />{children}</label>;
+  return <label className="flex min-h-14 cursor-pointer items-center gap-4 rounded-2xl border border-(--edge) px-4 font-semibold has-checked:border-(--fg)"><input type="radio" name="payment" checked={checked} onChange={onChange} className="size-5 accent-(--accent)" />{children}</label>;
 }

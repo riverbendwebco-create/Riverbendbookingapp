@@ -14,7 +14,7 @@ export default function Account() {
     <Screen top>
       <Title>Account</Title>
       {me && <View>{me.fullName !== "" && <Text className="text-lg font-semibold text-ink">{me.fullName}</Text>}<Text className="text-base text-muted">{me.email ?? formatPhone(me.phone ?? "")}</Text></View>}
-      {me?.membership && <Button kind="accent" title={mode === "owner" ? "Book an appointment for myself" : "Go to my business"} onPress={() => { setMode(mode === "owner" ? "book" : "owner"); router.navigate(mode === "owner" ? "/" : "/calendar"); }} />}
+      {me?.membership && <Button title={mode === "owner" ? "Book an appointment for myself" : "Go to my business"} onPress={() => { setMode(mode === "owner" ? "book" : "owner"); router.navigate(mode === "owner" ? "/" : "/calendar"); }} />}
       <List>
         <LinkRow title="Notifications" detail="Choose alerts in your phone's settings" onPress={() => Linking.openSettings()} />
         <LinkRow title="Privacy" onPress={() => WebBrowser.openBrowserAsync(`${API_URL}/privacy`)} />

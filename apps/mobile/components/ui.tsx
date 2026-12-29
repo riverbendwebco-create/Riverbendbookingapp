@@ -5,9 +5,8 @@ import { useColors } from "@/lib/theme";
 
 const KINDS = {
   primary: ["bg-brand", "text-onbrand"],
-  accent: ["bg-sand", "text-[#13212c]"],
   secondary: ["bg-page border border-field", "text-ink"],
-  danger: ["bg-danger", "text-white"],
+  danger: ["bg-danger", "text-page"],
 } as const;
 
 export function Button({ title, onPress, kind = "primary", busy = false, disabled = false }: { title: string; onPress: () => void; kind?: keyof typeof KINDS; busy?: boolean; disabled?: boolean }) {
@@ -16,8 +15,8 @@ export function Button({ title, onPress, kind = "primary", busy = false, disable
   const off = busy || disabled;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: off, busy }} disabled={off} onPress={onPress} className={`min-h-14 flex-row items-center justify-center gap-2 rounded-2xl px-5 active:opacity-80 ${box} ${off ? "opacity-50" : ""}`}>
-      {busy && <ActivityIndicator size="small" color={kind === "primary" ? colors.onbrand : kind === "danger" ? "#fff" : kind === "accent" ? "#13212c" : colors.ink} />}
-      <Text className={`text-center text-lg font-bold ${label}`}>{title}</Text>
+      {busy && <ActivityIndicator size="small" color={kind === "primary" ? colors.onbrand : kind === "danger" ? colors.page : colors.ink} />}
+      <Text className={`text-center text-lg font-semibold ${label}`}>{title}</Text>
     </Pressable>
   );
 }
@@ -57,12 +56,12 @@ export function Toggle({ label, hint, value, onChange, disabled }: { label: stri
         <Text className="text-base font-semibold text-ink">{label}</Text>
         {hint && <Text className="text-sm text-muted">{hint}</Text>}
       </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: "#2f76ad", false: "#cfdae2" }} thumbColor="#fff" />
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: "#0a0a0a", false: "#c9c9c9" }} thumbColor="#fff" />
     </View>
   );
 }
 
-const NOTICES = { info: ["bg-shallow", "text-ink"], ok: ["bg-[#e2f3ea]", "text-ok"], warn: ["bg-[#fdf3d7]", "text-[#5c4300]"], error: ["bg-[#fbe9e7]", "text-danger"] } as const;
+const NOTICES = { info: ["bg-shallow", "text-ink"], ok: ["bg-shallow", "text-ink"], warn: ["border border-ink", "text-ink"], error: ["border border-danger", "text-danger"] } as const;
 export function Notice({ kind = "info", children }: { kind?: keyof typeof NOTICES; children: ReactNode }) {
   return (
     <View accessibilityLiveRegion="polite" accessibilityRole={kind === "error" ? "alert" : undefined} className={`rounded-lg px-4 py-3 ${NOTICES[kind][0]}`}>
@@ -71,7 +70,7 @@ export function Notice({ kind = "info", children }: { kind?: keyof typeof NOTICE
   );
 }
 
-export const Title = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" className="text-3xl font-bold tracking-tight text-ink">{children}</Text>;
+export const Title = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" className="text-4xl font-bold tracking-tight text-ink">{children}</Text>;
 export const Heading = ({ children }: { children: ReactNode }) => <Text accessibilityRole="header" className="text-xl font-bold text-ink">{children}</Text>;
 export const Muted = ({ children }: { children: ReactNode }) => <Text className="text-base text-muted">{children}</Text>;
 
@@ -81,9 +80,9 @@ export function Screen({ children, top = false, refreshing, onRefresh, footer }:
     <SafeAreaView edges={top ? ["top", "left", "right"] : ["bottom", "left", "right"]} className="flex-1 bg-page">
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={top ? 0 : 90} className="flex-1">
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>
-          <View className="w-full max-w-2xl gap-5 self-center px-5 pb-10 pt-4">{children}</View>
+          <View className="w-full max-w-2xl gap-5 self-center px-6 pb-10 pt-4">{children}</View>
         </ScrollView>
-        {footer && <View className="border-t border-line bg-page px-5 py-3"><View className="w-full max-w-2xl self-center">{footer}</View></View>}
+        {footer && <View className="border-t border-line bg-page px-6 py-3"><View className="w-full max-w-2xl self-center">{footer}</View></View>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -124,7 +123,7 @@ export function LinkRow({ title, detail, right, onPress }: { title: string; deta
 
 export function Chips<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} className="-mx-5" contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} className="-mx-6" contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}>
       {options.map((o) => (
         <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: o.value === value }} onPress={() => onChange(o.value)} className={`min-h-11 justify-center rounded-full border px-4 ${o.value === value ? "border-brand bg-brand" : "border-field bg-page"}`}>
           <Text className={`text-base font-semibold ${o.value === value ? "text-onbrand" : "text-ink"}`}>{o.label}</Text>

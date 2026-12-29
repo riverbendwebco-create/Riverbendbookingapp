@@ -2,43 +2,47 @@
 
 @theme {
   --font-sans: var(--font-body), system-ui, sans-serif;
-  --color-river: #12395b;
-  --color-river-deep: #0b2840;
-  --color-current: #2f76ad;
-  --color-shallow: #e4eff7;
-  --color-sand: #f4c145;
-  --color-ink: #13212c;
-  --color-muted: #536471;
-  --color-line: #cfdae2;
+  /* Black, white and grays only. Red is kept for problems and for actions that can't be undone. */
+  --color-ink: #0a0a0a;
+  --color-muted: #5e5e5e;
+  --color-line: #e3e3e3;
+  --color-field: #8a8a8a;
+  --color-mist: #f5f5f5;
   --color-danger: #b3261e;
-  --color-ok: #17694a;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.5rem;
+  --radius-3xl: 0.75rem;
 }
 
-/* The customer app: booking pages and phone sign-in. Colors come from the logo. */
+/* The customer app: booking pages and phone sign-in. */
 .app {
-  --bg: #02142a; --surface: #0a2443; --raised: #12345d; --edge: #1f426b;
-  --fg: #f3f8fd; --soft: #a3bad1; --off: #7189a3;
-  --accent: #63c0fa; --on-accent: #02142a;
-  color-scheme: dark; background: var(--bg); color: var(--fg);
+  --bg: #fff; --surface: #f5f5f5; --raised: #ebebeb; --edge: #dcdcdc; --field: #8a8a8a;
+  --fg: #0a0a0a; --soft: #5e5e5e; --off: #6b6b6b; --alert: #b3261e;
+  --accent: #0a0a0a; --on-accent: #fff;
+  background: var(--bg); color: var(--fg);
 }
-/* Inside a business's own website, which is usually white. */
-.app-light {
-  --bg: #fff; --surface: #f2f6f9; --raised: #e3ebf1; --edge: #cfdae2;
-  --fg: #13212c; --soft: #536471; --off: #77868f;
-  color-scheme: light;
+/* The first screen, before someone is in. */
+.app-night {
+  --bg: #000; --surface: #000; --raised: #1f1f1f; --edge: #3a3a3a; --field: #8a8a8a;
+  --fg: #fff; --soft: #b0b0b0; --off: #8c8c8c; --alert: #ffb4ab;
+  --accent: #fff; --on-accent: #000;
+  color-scheme: dark;
 }
 .app :focus-visible { outline-color: var(--accent); }
-html:has(.app:not(.app-light)) { background: #02142a; }
+html:has(.app-night) { background: #000; }
 .app-in { animation: app-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes app-in { from { opacity: 0; transform: translateX(16px); } }
 
 @layer base {
   html { scroll-padding-top: 5rem; }
   body { background: #fff; color: var(--color-ink); }
-  :focus-visible { outline: 3px solid var(--color-current); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
   button, [role="button"], summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  dialog::backdrop { background: rgb(11 40 64 / 0.55); }
+  dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 }
 
 @media (prefers-reduced-motion: reduce) {

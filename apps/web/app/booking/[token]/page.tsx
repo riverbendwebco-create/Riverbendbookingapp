@@ -37,10 +37,10 @@ export default async function BookingPage({ params }: { params: Promise<{ token:
   ];
   return (
     <div className="app min-h-dvh">
-    <main className="mx-auto max-w-lg px-5 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
-      <Link href="/" aria-label="Home" className="mb-6 grid size-12 place-items-center rounded-full bg-(--surface)"><Chevron back /></Link>
-      <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
-      <dl className="my-6 divide-y divide-(--edge) rounded-3xl bg-(--surface) px-5">
+    <main className="mx-auto max-w-lg px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
+      <Link href="/bookings" aria-label="Bookings" className="-ml-3 mb-6 grid size-12 place-items-center rounded-full hover:bg-(--surface)"><Chevron back /></Link>
+      <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
+      <dl className="my-6 divide-y divide-(--edge) border-y border-(--edge)">
         {facts.map(([k, v]) => <div key={k} className="grid grid-cols-[7rem_1fr] gap-3 py-4"><dt className="text-(--soft)">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
       </dl>
       {row.status === "confirmed" && (blocked ? <p className="text-(--soft)">{blocked}{tenant.phone && ` ${tenant.phone}`}</p> : <CancelBooking token={token} refund={refund > 0 ? formatMoney(refund) : null} />)}

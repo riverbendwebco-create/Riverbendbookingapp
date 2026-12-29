@@ -45,29 +45,29 @@ export function PhoneGate({ title }: { title: string }) {
       }
     });
   };
-  const field = "h-16 rounded-2xl border border-line bg-shallow px-5 font-semibold text-ink";
+  const field = "h-16 rounded-2xl border border-field bg-page px-5 font-semibold text-ink";
   if (!sentTo) {
     return (
       <View className="gap-5">
-        <Text accessibilityRole="header" className="text-4xl font-bold tracking-tight text-ink">{title}</Text>
+        <Text accessibilityRole="header" className="text-5xl font-bold tracking-tight text-ink">{title}</Text>
         <View className="gap-2">
-          <Text className="text-base font-semibold text-ink">Your phone number</Text>
+          <Text className="text-base text-muted">Your phone number</Text>
           <TextInput accessibilityLabel="Your phone number" value={phone} onChangeText={(v) => { setPhone(formatPhone(v)); setError(null); }} onSubmitEditing={send} placeholder="(563) 555-0142" placeholderTextColor={colors.off} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" autoFocus className={`${field} text-2xl`} />
         </View>
         {error && <Notice kind="error">{error}</Notice>}
         <Button title="Text me a code" busy={busy} onPress={send} />
-        <Text className="text-sm text-muted">No password needed. We'll send one text with a 6-digit code. Message and data rates may apply.</Text>
+        <Text className="text-sm text-muted">We'll text you a 6-digit code. Message and data rates may apply.</Text>
       </View>
     );
   }
   return (
     <View className="gap-5">
       <View className="gap-2">
-        <Text accessibilityRole="header" className="text-4xl font-bold tracking-tight text-ink">Enter your code</Text>
+        <Text accessibilityRole="header" className="text-5xl font-bold tracking-tight text-ink">Enter your code</Text>
         <Muted>{testCode ? "For" : "We texted it to"} {formatPhone(sentTo)}</Muted>
       </View>
       {testCode && (
-        <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-brand px-5 py-2">
+        <View className="flex-row items-center justify-between gap-4 rounded-2xl border border-dashed border-field px-5 py-2">
           <View><Text className="text-sm text-muted">Test site: texts are off</Text><Text className="text-xl font-bold tracking-widest text-ink">{testCode}</Text></View>
           <Link title="Use this code" onPress={() => type(testCode)} />
         </View>
@@ -85,5 +85,5 @@ export function PhoneGate({ title }: { title: string }) {
 
 /** A round button with a symbol in it. */
 export function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-12 w-12 items-center justify-center rounded-full bg-shallow active:bg-raised">{children}</Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} className="h-12 w-12 items-center justify-center rounded-full active:bg-raised">{children}</Pressable>;
 }

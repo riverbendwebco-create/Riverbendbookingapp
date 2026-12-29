@@ -20,11 +20,11 @@ export function EmbedBuilder({ origin, slug, color: initial, name }: { origin: s
           <Snippet title="Floating button" text={button}>Paste this just before the closing body tag. The button stays in the corner of every page that has it.</Snippet>
           <div className="mt-5 grid grid-cols-[1fr_auto] gap-4 sm:grid-cols-[1fr_auto_auto]">
             <Input label="Button text" value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} />
-            <label className="font-semibold">Color<input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="mt-1 block h-11 w-20 rounded-lg border border-[#8497a5] p-1" /></label>
+            <label className="font-semibold">Color<input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="mt-1 block h-11 w-20 rounded-lg border border-field p-1" /></label>
             <Select label="Corner" value={side} onChange={(e) => setSide(e.target.value)}><option value="right">Right</option><option value="left">Left</option></Select>
           </div>
         </div>
-        <div aria-hidden="true" className="relative min-h-72 overflow-hidden rounded-xl bg-shallow">
+        <div aria-hidden="true" className="relative min-h-72 overflow-hidden rounded-xl bg-mist">
           <div className="flex gap-2 bg-line px-4 py-3"><i className="size-3 rounded-full bg-white" /><i className="size-3 rounded-full bg-white" /><i className="size-3 rounded-full bg-white" /></div>
           <div className="space-y-3 p-6"><div className="h-8 w-1/2 rounded bg-white" /><div className="h-4 w-5/6 rounded bg-white" /><div className="h-4 w-2/3 rounded bg-white" /></div>
           <span className="absolute bottom-5 flex min-h-13 items-center rounded-full px-6 font-semibold shadow-lg" style={{ background: color, color: textOn(color), [side]: 20 }}>{label || "Book now"}</span>
@@ -41,7 +41,7 @@ function Snippet({ title, text, children }: { title: string; text: string; child
     <section>
       <h2 className="text-xl font-bold">{title}</h2>
       <p className="mb-3 mt-1 text-muted">{children}</p>
-      <pre className="whitespace-pre-wrap rounded-lg bg-river-deep p-4 text-sm text-white [overflow-wrap:anywhere]"><code>{text}</code></pre>
+      <pre className="whitespace-pre-wrap rounded-lg bg-ink p-4 text-sm text-white [overflow-wrap:anywhere]"><code>{text}</code></pre>
       <Button kind="secondary" className="mt-3" onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>{copied ? "Copied" : "Copy"}</Button>
     </section>
   );

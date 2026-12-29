@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { usePushTaps } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
-import { THEMES } from "@/lib/theme";
+import { useTheme } from "@/lib/theme";
 
 export default function RootLayout() {
   return (
@@ -21,13 +21,13 @@ export default function RootLayout() {
 export const unstable_settings = { initialRouteName: "(tabs)" };
 
 function Screens() {
-  const { ready, me, mode } = useSession();
+  const { ready, me } = useSession();
+  const { colors, style } = useTheme();
   usePushTaps();
   if (!ready) return null;
-  const { colors, style } = THEMES[mode];
   return (
     <View style={[{ flex: 1, backgroundColor: colors.page }, style]}>
-    <StatusBar style={mode === "owner" ? "dark" : "light"} />
+    <StatusBar style={me ? "dark" : "light"} />
     <Stack screenOptions={{ headerTintColor: colors.brand, headerStyle: { backgroundColor: colors.page }, headerTitleStyle: { color: colors.ink }, headerShadowVisible: false, headerBackButtonDisplayMode: "minimal", contentStyle: { backgroundColor: colors.page } }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
       <Stack.Protected guard={!me}>

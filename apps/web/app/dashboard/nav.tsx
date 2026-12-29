@@ -1,28 +1,31 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
 
-const LINKS = [
-  ["/dashboard", "Calendar"],
-  ["/dashboard/services", "Services"],
-  ["/dashboard/team", "Team and hours"],
-  ["/dashboard/payments", "Payments"],
-  ["/dashboard/website", "Your website"],
-  ["/dashboard/settings", "Settings"],
-  ["/dashboard/billing", "Billing"],
-] as const;
+const SETTINGS = [["/dashboard/settings", "Business"], ["/dashboard/website", "Website"], ["/dashboard/payments", "Payments"], ["/dashboard/billing", "Billing"]] as const;
+const LINKS = [["/dashboard", "Calendar"], ["/dashboard/services", "Services"], ["/dashboard/team", "Team"], ["/dashboard/settings", "Settings"]] as const;
+const inSettings = (path: string) => SETTINGS.some(([href]) => href === path);
 
 export function NavLinks({ owner }: { owner: boolean }) {
   const path = usePathname();
-  const nav = useRef<HTMLElement>(null);
-  // On phones the row scrolls sideways, so bring the current page's tab into view.
-  useEffect(() => nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" }), [path]);
+  const at = inSettings(path) ? "/dashboard/settings" : path;
+  if (!owner) return null;
   return (
-    <nav ref={nav} aria-label="Dashboard" className="mx-auto flex max-w-6xl overflow-x-auto px-3">
-      {(owner ? LINKS : LINKS.slice(0, 1)).map(([href, label]) => (
-        <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className="flex min-h-12 shrink-0 items-center border-b-4 border-transparent px-3 hover:text-sand aria-[current=page]:border-sand aria-[current=page]:font-bold">{label}</Link>
+    <nav aria-label="Dashboard" className="order-last flex w-full justify-between sm:order-none sm:w-auto sm:gap-8">
+      {LINKS.map(([href, label]) => (
+        <Link key={href} href={href} aria-current={at === href ? "page" : undefined} className="inline-flex min-h-12 items-center border-b-2 border-transparent text-muted hover:text-ink aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink">{label}</Link>
       ))}
+    </nav>
+  );
+}
+
+/** Everything an owner sets up once lives under Settings. */
+export function SettingsLinks() {
+  const path = usePathname();
+  if (!inSettings(path)) return null;
+  return (
+    <nav aria-label="Settings" className="mb-8 flex flex-wrap gap-2">
+      {SETTINGS.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-white">{label}</Link>)}
     </nav>
   );
 }

@@ -11,7 +11,7 @@ export default async function Page() {
   const { business } = await dashboard(s.db, tenantId, s.trialDays, s.now());
   return (
     <>
-      <PageTitle title="Your website">Share your booking link, or add booking to a website you already have.</PageTitle>
+      <PageTitle title="Website">Share your booking link, or add booking to a website you already have.</PageTitle>
       <EmbedBuilder origin={config.baseUrl} slug={business.slug} color={business.primaryColor} name={business.businessName} />
     </>
   );

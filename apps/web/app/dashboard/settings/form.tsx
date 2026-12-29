@@ -39,7 +39,7 @@ export function SettingsForm({ business: b }: { business: Dashboard["business"] 
       </div>
       <div className="grid gap-5 sm:grid-cols-[1fr_auto]">
         <Input label="Logo link (optional)" name="logoUrl" type="url" placeholder="https://" defaultValue={b.logoUrl ?? ""} />
-        <label className="font-semibold">Color<input type="color" name="primaryColor" defaultValue={b.primaryColor} className="mt-1 block h-11 w-24 rounded-lg border border-[#8497a5] p-1" /></label>
+        <label className="font-semibold">Color<input type="color" name="primaryColor" defaultValue={b.primaryColor} className="mt-1 block h-11 w-24 rounded-lg border border-field p-1" /></label>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Select label="Shortest notice for a booking" name="bookingLeadTimeMins" defaultValue={b.bookingLeadTimeMins}>

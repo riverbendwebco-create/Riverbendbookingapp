@@ -34,7 +34,7 @@ function Calendar({ d, reloadShop }: { d: Dashboard; reloadShop: () => Promise<v
   const off = d.timeOff.filter((t) => t.start < startOf(addDays(date, 1)) && t.end > startOf(date));
   const several = d.role === "owner" && d.staff.length > 1;
   return (
-    <Screen top refreshing={refreshing} onRefresh={() => { void reloadShop(); void refresh(); }} footer={<Button kind="accent" title="Add a booking" onPress={() => router.push({ pathname: "/owner/add-booking", params: { date } })} />}>
+    <Screen top refreshing={refreshing} onRefresh={() => { void reloadShop(); void refresh(); }} footer={<Button title="Add a booking" onPress={() => router.push({ pathname: "/owner/add-booking", params: { date } })} />}>
       <View>
         <Title>{date === today ? "Today" : dayLabel(date, { weekday: "long", month: "short", day: "numeric" })}</Title>
         <Muted>{data ? `${active.length} ${active.length === 1 ? "booking" : "bookings"}${total > 0 ? `, ${formatMoney(total)}` : ""}` : " "}</Muted>
@@ -62,7 +62,7 @@ function Row({ a, tz, who, onPress }: { a: OwnerAppointment; tz: string; who: bo
       <View className="flex-1">
         <Text className={`text-base font-bold ${canceled ? "text-muted" : "text-ink"}`}>{a.customerName}</Text>
         <Text className="text-base text-muted">{a.serviceName}{who ? ` with ${a.staffName}` : ""}</Text>
-        {!["confirmed", "canceled"].includes(a.status) && <Text className={`text-sm font-semibold ${a.status === "completed" ? "text-ok" : "text-[#5c4300]"}`}>{STATUS[a.status]}</Text>}
+        {!["confirmed", "canceled"].includes(a.status) && <Text className={`text-sm font-semibold ${a.status === "completed" ? "text-muted" : "text-[#5c4300]"}`}>{STATUS[a.status]}</Text>}
       </View>
       <Text className="text-base text-ink">{formatMoney(a.priceCents)}</Text>
     </Pressable>

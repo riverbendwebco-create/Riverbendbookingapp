@@ -14,7 +14,7 @@ export function PaymentSettings({ connected, available, requireDeposit, withDepo
       <div className="space-y-4">
         <p>Without Square, customers book online and pay you in person.</p>
         {available
-          ? <a href="/api/square/oauth/start" className="inline-flex min-h-12 items-center rounded-lg bg-river px-5 font-semibold text-white hover:bg-river-deep">Connect Square</a>
+          ? <a href="/api/square/oauth/start" className="inline-flex min-h-12 items-center rounded-lg bg-ink px-5 font-semibold text-white hover:bg-[#333]">Connect Square</a>
           : <Notice kind="warn">Square test keys haven&apos;t been added to this server yet, so connecting is off.</Notice>}
       </div>
     );

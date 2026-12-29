@@ -37,7 +37,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: "com.riverbendwebco.rivbend.staging",
-    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#02142a" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#000000" },
     ...(process.env.GOOGLE_SERVICES_JSON && { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }),
     intentFilters: https
       ? [{ action: "VIEW", autoVerify: true, data: [{ scheme: "https", host, pathPrefix: "/book/" }], category: ["BROWSABLE", "DEFAULT"] }]
@@ -49,7 +49,7 @@ const config: ExpoConfig = {
     "expo-font",
     "expo-web-browser",
     ["expo-secure-store", { configureAndroidBackup: true, faceIDPermission: false }],
-    ["expo-notifications", { icon: "./assets/notification-icon.png", color: "#12395b" }],
+    ["expo-notifications", { icon: "./assets/notification-icon.png", color: "#0a0a0a" }],
   ],
   experiments: { typedRoutes: true },
   extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },

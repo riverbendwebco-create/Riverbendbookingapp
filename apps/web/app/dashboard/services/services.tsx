@@ -14,7 +14,7 @@ export function Services({ services }: { services: Service[] }) {
   const [editing, setEditing] = useState<Service | "new" | null>(null);
   return (
     <>
-      <PageTitle title="Services" action={<Button kind="accent" onClick={() => setEditing("new")}>Add a service</Button>}>What customers can book. Each person can have their own price and time under Team and hours.</PageTitle>
+      <PageTitle title="Services" action={<Button onClick={() => setEditing("new")}>Add a service</Button>}>What customers can book. Each person can have their own price and time under Team.</PageTitle>
       <ul className="divide-y divide-line border-y border-line">
         {services.map((s) => (
           <li key={s.id} className={`flex flex-wrap items-center gap-x-6 gap-y-1 py-4 ${s.isActive ? "" : "text-muted"}`}>

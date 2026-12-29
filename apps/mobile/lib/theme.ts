@@ -1,11 +1,12 @@
 import { vars } from "nativewind";
 import { useSession } from "./session";
 
-/** Customers get the dark look from the logo, like the website. The owner tools stay light for reading a busy day. */
-const DARK = { page: "#02142a", shallow: "#0a2443", raised: "#12345d", line: "#1f426b", field: "#3d6491", ink: "#f3f8fd", muted: "#a3bad1", off: "#7189a3", brand: "#63c0fa", onbrand: "#02142a" };
-const LIGHT: typeof DARK = { page: "#ffffff", shallow: "#e4eff7", raised: "#d3e4f0", line: "#cfdae2", field: "#8497a5", ink: "#13212c", muted: "#536471", off: "#77868f", brand: "#12395b", onbrand: "#ffffff" };
-const toVars = (colors: typeof DARK) => vars(Object.fromEntries(Object.entries(colors).map(([k, v]) => [`--${k}`, v])));
-export const THEMES = { book: { colors: DARK, style: toVars(DARK) }, owner: { colors: LIGHT, style: toVars(LIGHT) } };
+/** Black and white, like the website: black until someone is in, white after that. */
+const NIGHT = { page: "#000000", shallow: "#1a1a1a", raised: "#2a2a2a", line: "#3a3a3a", field: "#8a8a8a", ink: "#ffffff", muted: "#b0b0b0", off: "#8c8c8c", brand: "#ffffff", onbrand: "#000000", danger: "#ffb4ab" };
+const DAY: typeof NIGHT = { page: "#ffffff", shallow: "#f5f5f5", raised: "#ebebeb", line: "#e3e3e3", field: "#8a8a8a", ink: "#0a0a0a", muted: "#5e5e5e", off: "#6b6b6b", brand: "#0a0a0a", onbrand: "#ffffff", danger: "#b3261e" };
+const theme = (colors: typeof NIGHT) => ({ colors, style: vars(Object.fromEntries(Object.entries(colors).map(([k, v]) => [`--${k}`, v]))) });
+const THEMES = { night: theme(NIGHT), day: theme(DAY) };
 
+export const useTheme = () => THEMES[useSession().me ? "day" : "night"];
 /** For the few parts that take a color instead of a class name. */
-export const useColors = () => THEMES[useSession().mode].colors;
+export const useColors = () => useTheme().colors;

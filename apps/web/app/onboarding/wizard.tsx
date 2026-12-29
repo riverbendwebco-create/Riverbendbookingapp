@@ -49,7 +49,7 @@ export function Wizard({ ownerName, email }: { ownerName: string; email: string 
     if (step < STEPS.length - 1) return setStep(step + 1);
     void run(async () => {
       const input: OnboardingInput = {
-        business: { ...b, slug: link, email, primaryColor: "#12395B", bookingLeadTimeMins: 60, cancellationWindowHours: 24, requireDeposit: false },
+        business: { ...b, slug: link, email, primaryColor: "#0A0A0A", bookingLeadTimeMins: 60, cancellationWindowHours: 24, requireDeposit: false },
         hours,
         services: services.map((r) => ({ name: r.name, priceCents: parseMoney(r.price)!, durationMins: Number(r.mins) })),
         staff: team.map((displayName) => ({ displayName })),
@@ -64,19 +64,19 @@ export function Wizard({ ownerName, email }: { ownerName: string; email: string 
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Your booking page is live</h1>
         <p className="mt-3">Customers can book at:</p>
-        <p className="mt-2 rounded-lg bg-shallow px-4 py-3 font-semibold [overflow-wrap:anywhere]">{window.location.origin}/book/{done}</p>
+        <p className="mt-2 rounded-lg bg-mist px-4 py-3 font-semibold [overflow-wrap:anywhere]">{window.location.origin}/book/{done}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <LinkButton href="/dashboard">Go to your calendar</LinkButton>
           <a href={`/book/${done}`} target="_blank" className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4">See your page</a>
         </div>
-        <p className="mt-6 text-muted">Add a card under Billing before your trial ends to keep online booking on. To take deposits, connect Square under Payments.</p>
+        <p className="mt-6 text-muted">Before your trial ends, add a card in Settings under Billing to keep online booking on. To take deposits, connect Square in Settings under Payments.</p>
       </div>
     );
   }
   return (
     <form onSubmit={(e) => { e.preventDefault(); next(); }}>
       <p className="text-muted">Step {step + 1} of {STEPS.length}</p>
-      <div className="my-2 h-2 overflow-hidden rounded-full bg-shallow"><div className="h-full rounded-full bg-river" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
+      <div className="my-2 h-1 overflow-hidden rounded-full bg-mist"><div className="h-full rounded-full bg-ink" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></div>
       <h1 className="mb-6 mt-4 text-3xl font-bold tracking-tight">{STEPS[step]}</h1>
 
       {step === 0 && (

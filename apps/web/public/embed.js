@@ -1,13 +1,13 @@
 /* Rivbend "Book now" button. Usage:
    <script src="https://YOUR-RIVBEND-ADDRESS/embed.js" data-business="your-link" async></script>
-   Optional: data-label="Book now" data-color="#12395b" data-side="left" */
+   Optional: data-label="Book now" data-color="#0a0a0a" data-side="left" */
 (function () {
   "use strict";
   var script = document.currentScript;
   if (!script || !script.dataset.business) return;
   var origin = new URL(script.src).origin;
   var url = origin + "/book/" + encodeURIComponent(script.dataset.business) + "?embed=1";
-  var color = /^#[0-9a-f]{6}$/i.test(script.dataset.color || "") ? script.dataset.color : "#12395b";
+  var color = /^#[0-9a-f]{6}$/i.test(script.dataset.color || "") ? script.dataset.color : "#0a0a0a";
   var side = script.dataset.side === "left" ? "left" : "right";
   var rgb = [1, 3, 5].map(function (i) { return parseInt(color.slice(i, i + 2), 16); });
   var ink = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 150 ? "#111" : "#fff";
@@ -23,8 +23,8 @@
       "dialog{width:min(560px,100vw);height:min(820px,100dvh);max-width:none;max-height:none;padding:0;border:0;border-radius:16px;overflow:hidden;background:#fff}" +
       "dialog::backdrop{background:rgba(0,0,0,.55)}" +
       "iframe{width:100%;height:100%;border:0}" +
-      ".close{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:22px;background:#eef2f5;color:#111;font-size:24px}" +
-      "button:focus-visible{outline:3px solid #2f76ad;outline-offset:2px}" +
+      ".close{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:22px;background:#f5f5f5;color:#111;font-size:24px}" +
+      "button:focus-visible{outline:3px solid #0a0a0a;outline-offset:2px}" +
       "@media(max-width:600px){dialog{width:100vw;height:100dvh;border-radius:0}}";
     var open = document.createElement("button");
     open.type = "button";

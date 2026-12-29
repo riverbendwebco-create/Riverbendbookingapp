@@ -33,7 +33,7 @@ export default function Team() {
               return <LinkRow key={p.id} title={p.displayName} detail={`${days} ${days === 1 ? "day" : "days"} a week, ${p.offers.length} ${p.offers.length === 1 ? "service" : "services"}${p.isActive ? "" : ". Hidden"}`} onPress={() => router.push({ pathname: "/owner/person", params: { id: p.id } })} />;
             })}
           </List>
-          <Button kind="accent" title="Add a person" onPress={() => router.push("/owner/person")} />
+          <Button title="Add a person" onPress={() => router.push("/owner/person")} />
           <Heading>Upcoming time off</Heading>
           {data.timeOff.length === 0 ? <Muted>None planned.</Muted> : (
             <List>

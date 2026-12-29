@@ -46,8 +46,8 @@ function Upcoming({ b, reload }: { b: MyBooking; reload: () => Promise<void> }) 
   const [asking, setAsking] = useState(false);
   const { busy, error, run } = useAction();
   return (
-    <View className="gap-1 rounded-3xl bg-shallow p-5">
-      <Text className="text-xl font-bold text-brand">{formatWhen(b.start, b.timezone)}</Text>
+    <View className="gap-1 rounded-3xl border border-line p-5">
+      <Text className="text-xl font-bold text-ink">{formatWhen(b.start, b.timezone)}</Text>
       <Text className="text-base text-ink">{b.serviceName} with {b.staffName}</Text>
       <Text className="text-base text-muted">{b.businessName}. {formatMoney(b.priceCents)}{b.paidCents > 0 ? `, ${formatMoney(b.paidCents)} paid` : ""}</Text>
       {error && <Notice kind="error">{error}</Notice>}

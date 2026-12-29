@@ -40,10 +40,10 @@ const escapeHtml = (s: string) =>
 export function renderEmail({ lines, button }: Email): { html: string; text: string } {
   const paragraphs = lines.map((l) => `<p style="margin:0 0 12px">${escapeHtml(l)}</p>`).join("");
   const link = button
-    ? `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="background:#1f4e5f;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${escapeHtml(button.label)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="background:#0a0a0a;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${escapeHtml(button.label)}</a></p>`
     : "";
   return {
-    html: `<div style="font:16px/1.5 system-ui,sans-serif;color:#1c2b30;max-width:520px">${paragraphs}${link}</div>`,
+    html: `<div style="font:16px/1.5 system-ui,sans-serif;color:#0a0a0a;max-width:520px">${paragraphs}${link}</div>`,
     text: [...lines, ...(button ? [`${button.label}: ${button.url}`] : [])].join("\n\n"),
   };
 }

@@ -6,7 +6,7 @@ import { request } from "@/lib/client/request";
 import { useAction } from "@/lib/client/use-action";
 import { BigButton, Problem, TextButton } from "./app-ui";
 
-const FIELD = "min-h-16 w-full rounded-2xl border border-(--edge) bg-(--surface) px-5 font-semibold text-(--fg) placeholder:text-(--off)";
+const FIELD = "min-h-16 w-full rounded-2xl border border-(--field) bg-(--bg) px-5 font-semibold text-(--fg) placeholder:text-(--off)";
 
 /** Phone number, then the texted code. The page behind it reloads once they're in. */
 export function PhoneGate({ title }: { title: string }) {
@@ -58,25 +58,25 @@ export function PhoneGate({ title }: { title: string }) {
   if (!sentTo) {
     return (
       <form className="app-in" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-        <h1 className="text-balance text-4xl font-bold leading-[1.05] tracking-tight">{title}</h1>
-        <label htmlFor="phone" className="mb-2 mt-8 block font-semibold">Your phone number</label>
+        <h1 className="text-balance text-5xl font-semibold leading-none tracking-tight">{title}</h1>
+        <label htmlFor="phone" className="mb-2 mt-10 block text-(--soft)">Your phone number</label>
         <input id="phone" type="tel" inputMode="tel" autoComplete="tel" autoFocus value={phone} placeholder="(563) 555-0142"
           onChange={(e) => { const atEnd = e.target.selectionStart === e.target.value.length; setPhone(atEnd ? formatPhone(e.target.value) : e.target.value); setError(null); }}
           className={`${FIELD} text-2xl`} />
         <div className="mt-4 space-y-4">
           {error && <Problem>{error}</Problem>}
           <BigButton type="submit" busy={busy}>Text me a code</BigButton>
-          <p className="text-sm text-(--soft)">No password needed. We&apos;ll send one text with a 6-digit code. Message and data rates may apply.</p>
+          <p className="text-sm text-(--soft)">We&apos;ll text you a 6-digit code. Message and data rates may apply.</p>
         </div>
       </form>
     );
   }
   return (
     <div className="app-in">
-      <h1 className="text-4xl font-bold leading-[1.05] tracking-tight">Enter your code</h1>
+      <h1 className="text-5xl font-semibold leading-none tracking-tight">Enter your code</h1>
       <p className="mt-3 text-lg text-(--soft)">{testCode ? "For" : "We texted it to"} {formatPhone(sentTo)}</p>
       {testCode && (
-        <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-dashed border-(--accent) px-5 py-3">
+        <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-dashed border-(--field) px-5 py-3">
           <p><span className="block text-sm text-(--soft)">Test site: texts are off</span><span className="text-xl font-bold tracking-widest">{testCode}</span></p>
           <TextButton disabled={busy || done} onClick={() => type(testCode)}>Use this code</TextButton>
         </div>
