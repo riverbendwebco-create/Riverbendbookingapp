@@ -40,8 +40,8 @@ On a real phone, set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env.local` to the st
 ## Put it on Render staging
 
 1. In Render, choose **New > Blueprint** and pick this repository. It reads `render.yaml`, which has staging services only. These are paid plans.
-2. Render asks for the secret values. Only `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) and `SEED_PASSWORD` matter at first. Leave the rest blank to add later.
-3. After the first deploy, open the web service's **Shell** and run `npm run db:seed`, then `npm run db:check`.
+2. Choose **Apply**. Render makes the secrets itself, sets up the database and adds the sample shop.
+3. Open the `rivbend-staging` web service. Its address is at the top, and the password for the sample logins is `SEED_PASSWORD` under **Environment**.
 
 ## Turn on Square Sandbox
 

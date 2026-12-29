@@ -16,7 +16,7 @@ services:
     branch: rivbend-staging
     autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run build
-    preDeployCommand: npm run db:migrate
+    preDeployCommand: npm run db:migrate && npm run db:seed -- --if-missing
     startCommand: npm run start
     healthCheckPath: /api/health
     envVars:
@@ -28,27 +28,17 @@ services:
         fromDatabase: { name: rivbend-staging-db, property: connectionString }
       - { key: SESSION_SECRET, generateValue: true }
       - { key: JOBS_SECRET, generateValue: true }
-      # Must be exactly 32 bytes: openssl rand -base64 32. If it changes, every business must reconnect Square.
-      - { key: TOKEN_ENCRYPTION_KEY, sync: false }
-      - { key: SEED_PASSWORD, sync: false }
-      # Square SANDBOX values only
-      - { key: SQUARE_APPLICATION_ID, sync: false }
-      - { key: SQUARE_APPLICATION_SECRET, sync: false }
-      - { key: SQUARE_ACCESS_TOKEN, sync: false }
-      - { key: SQUARE_LOCATION_ID, sync: false }
-      - { key: SQUARE_SUBSCRIPTION_PLAN_VARIATION_ID, sync: false }
-      - { key: SQUARE_WEBHOOK_SIGNATURE_KEY, sync: false }
-      # Email
-      - { key: RESEND_API_KEY, sync: false }
-      - { key: EMAIL_FROM, sync: false }
-      # The phone app
-      - { key: EXPO_ACCESS_TOKEN, sync: false }
+      # 32 random bytes. If this changes, every business must reconnect Square.
+      - { key: TOKEN_ENCRYPTION_KEY, generateValue: true }
+      # Password for the sample logins. Read it in Render under Environment.
+      - { key: SEED_PASSWORD, generateValue: true }
       - { key: APPLE_BUNDLE_ID, value: com.riverbendwebco.rivbend.staging }
-      - { key: APPLE_TEAM_ID, sync: false }
-      - { key: APPLE_KEY_ID, sync: false }
-      - { key: APPLE_PRIVATE_KEY, sync: false }
       - { key: ANDROID_PACKAGE_NAME, value: com.riverbendwebco.rivbend.staging }
-      - { key: ANDROID_SHA256_CERT_FINGERPRINT, sync: false }
+      # Add these in Render under Environment when you have them. Render keeps values that aren't in this file.
+      # Square SANDBOX only: SQUARE_APPLICATION_ID, SQUARE_APPLICATION_SECRET, SQUARE_ACCESS_TOKEN,
+      #   SQUARE_LOCATION_ID, SQUARE_SUBSCRIPTION_PLAN_VARIATION_ID, SQUARE_WEBHOOK_SIGNATURE_KEY
+      # Email: RESEND_API_KEY, EMAIL_FROM
+      # Phone app: EXPO_ACCESS_TOKEN, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, ANDROID_SHA256_CERT_FINGERPRINT
 
   # Reminders, Square token refresh and the daily subscription check.
   - type: cron

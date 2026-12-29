@@ -37,7 +37,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: "com.riverbendwebco.rivbend.staging",
-    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#12395b" },
+    adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: "#02142a" },
     ...(process.env.GOOGLE_SERVICES_JSON && { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }),
     intentFilters: https
       ? [{ action: "VIEW", autoVerify: true, data: [{ scheme: "https", host, pathPrefix: "/book/" }], category: ["BROWSABLE", "DEFAULT"] }]
